@@ -1,0 +1,31 @@
+---
+import Marco from '../../components/Marco.astro'
+import registro from 'virtual:registro-gt'
+export function getStaticPaths() {
+  return registro.brecha.map((brecha) => ({ params: { id: brecha.id }, props: { brecha } }))
+}
+const { brecha } = Astro.props
+const entidad = registro.entidad.find((r) => r.id === brecha.entidad)!
+const fuentes = registro.fuente.filter((f) => brecha.fuentes?.includes(f.id))
+const guias = registro.guia.filter((g) => brecha.guias?.includes(g.id))
+const respuestas = registro.respuesta.filter((e) => e.brecha === brecha.id)
+const rectificaciones = registro.rectificacion.filter((e) => e.brecha === brecha.id)
+---
+<Marco titulo={brecha.titulo} imagen={'/tarjetas/' + brecha.id + '.svg'}>
+  <p><a href={'/entidad/' + entidad.id + '/'}>{entidad.nombre}</a> · Revisión {brecha.revision}</p>
+  <p>{brecha.resumen}</p>
+  <dl>
+    <dt>Fecha del incidente</dt><dd>{brecha.fechaIncidente ?? 'No consta'}</dd>
+    <dt>Fecha de publicación</dt><dd>{brecha.fechaPublicacion ?? 'No consta'}</dd>
+    <dt>Personas afectadas</dt><dd>{brecha.personas ?? 'No consta'}</dd>
+    <dt>Confirmación</dt><dd>{brecha.confirmacion === 'alcance-documentado' ? 'Alcance documentado' : 'Exposición confirmada'}</dd>
+    <dt>Vínculo con Guatemala</dt><dd>{brecha.nexo}</dd>
+  </dl>
+  <h2>Exposición</h2><p>{brecha.exposicion}</p>
+  {brecha.impacto && <p>{brecha.impacto}</p>}
+  {brecha.consejo && <p>{brecha.consejo}</p>}
+  <h2>Fuentes</h2><ul>{fuentes.map((f) => <li><a href={f.url}>{f.titulo}</a> · {f.emisor}</li>)}</ul>
+  {guias.length > 0 && <><h2>Guías</h2><ul>{guias.map((g) => <li><a href={'/guia/' + g.id + '/'}>{g.titulo}</a></li>)}</ul></>}
+  {respuestas.length > 0 && <><h2>Respuesta</h2>{respuestas.map((r) => <p>{r.resumen}</p>)}</>}
+  {rectificaciones.length > 0 && <><h2>Rectificaciones</h2>{rectificaciones.map((r) => <p>{r.resumen}</p>)}</>}
+</Marco>

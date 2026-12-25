@@ -1,0 +1,64 @@
+---
+import Marco from '../components/Marco.astro'
+import registro from 'virtual:registro-gt'
+import { consultarBrechas } from '../../consultas.mjs'
+const brechas = consultarBrechas(registro)
+const anios = [...new Set(brechas.flatMap((b) => b.fechaPublicacion ? [b.fechaPublicacion.slice(0,4)] : []))].sort().reverse()
+---
+<Marco titulo="Brechas documentadas">
+  <form action="/brechas/" id="filtros">
+    <label>Buscar <input type="search" name="busqueda" /></label>
+    <label>Año <select name="anio"><option value="">Todos</option>{anios.map((a) => <option>{a}</option>)}</select></label>
+    <label>Sector <select name="sector"><option value="">Todos</option>{registro.sector.map((s) => <option value={s.id}>{s.nombre}</option>)}</select></label>
+    <label>Tipo de entidad <select name="clase"><option value="">Todos</option><option value="empresa">Empresa</option><option value="institucion-publica">Institución pública</option><option value="otra">Otra</option></select></label>
+    <label>Categoría <select name="categoria"><option value="">Todas</option>{registro.categoria.map((c) => <option value={c.id}>{c.nombre}</option>)}</select></label>
+    <label>Confirmación <select name="confirmacion"><option value="">Todas</option><option value="exposicion-confirmada">Exposición confirmada</option><option value="alcance-documentado">Alcance documentado</option></select></label>
+    <button>Aplicar</button>
+    <a href="/brechas/">Limpiar filtros</a>
+  </form>
+  <p id="recuento" aria-live="polite">{brechas.length} casos</p>
+  <p id="error" hidden>No se pudo cargar el índice de búsqueda.</p>
+  <noscript>La lista completa está disponible. Para aplicar filtros, activa JavaScript.</noscript>
+  <ul id="resultados">{brechas.map((b) => <li data-id={b.id}><a href={'/brecha/' + b.id + '/'}>{b.titulo}</a></li>)}</ul>
+</Marco>
+<script>
+  import { consultarBrechas, filtrosPublicos } from '../../consultas.mjs'
+  const form = document.querySelector<HTMLFormElement>('#filtros')!
+  const contador = document.querySelector('#recuento')!
+  const error = document.querySelector<HTMLParagraphElement>('#error')!
+  const filas = Array.from(document.querySelectorAll<HTMLLIElement>('#resultados li'))
+  const cargar = fetch('/datos/registro.json').then((r) => {
+    if (!r.ok) throw new Error('Índice no disponible')
+    return r.json()
+  }).catch(() => { error.hidden = false; return null })
+  async function mostrar() {
+    const params = new URLSearchParams(location.search)
+    for (const campo of filtrosPublicos) {
+      const control = form.elements.namedItem(campo) as HTMLInputElement | HTMLSelectElement
+      control.value = params.get(campo) ?? ''
+    }
+    const registro = await cargar
+    if (!registro) return
+    const filtros = Object.fromEntries(filtrosPublicos.map((c) => [c, params.get(c) ?? '']))
+    const ids = new Set(consultarBrechas(registro, filtros).map((b) => b.id))
+    filas.forEach((fila) => { fila.hidden = !ids.has(fila.dataset.id ?? '') })
+    contador.textContent = ids.size ? ids.size + (ids.size === 1 ? ' caso' : ' casos') : 'No hay casos para estos filtros.'
+  }
+  form.addEventListener('submit', (evento) => {
+    evento.preventDefault()
+    const datos = new FormData(form)
+    const params = new URLSearchParams()
+    for (const campo of filtrosPublicos) {
+      const valor = datos.get(campo)
+      if (typeof valor === 'string' && valor.trim()) params.set(campo, valor.trim())
+    }
+    history.pushState(null, '', location.pathname + (params.size ? '?' + params : ''))
+    void mostrar()
+  })
+  window.addEventListener('popstate', mostrar)
+  void mostrar()
+</script>
+<style>
+  form { display: flex; flex-wrap: wrap; gap: .75rem; align-items: end; }
+  label { display: grid; gap: .25rem; }
+</style>

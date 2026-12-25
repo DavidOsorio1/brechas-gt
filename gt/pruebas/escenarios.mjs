@@ -1,0 +1,61 @@
+import { jurisdiccionGt } from '../jurisdicciones.mjs'
+
+export function escenario(nombre = 'varios') {
+  if (!['vacio', 'uno', 'varios', 'ausencias', 'otra-jurisdiccion'].includes(nombre)) throw new Error('Escenario desconocido: ' + nombre)
+  const registros = []
+  const incluir = (id, tipo, datos, extras = {}) => registros.push({ id, tipo, numero: 1, estado: 'aprobado', datos, ...extras })
+  const otro = nombre === 'otra-jurisdiccion'
+  const jurisdiccion = otro ? 'prueba-jurisdiccion-alternativa' : 'gt'
+  incluir(jurisdiccion, 'jurisdiccion', otro ? {
+    nombre: 'Jurisdicción ficticia alternativa', ausencias: true,
+    etapas: ['consulta-comunal','revision-especial'], estadosJuridicos: ['en-consulta','sin-verificar'],
+    estadosOperativos: ['en-preparacion','sin-verificar'], departamentos: [],
+  } : jurisdiccionGt())
+  if (['uno', 'varios'].includes(nombre)) {
+    incluir('prueba-comercio', 'sector', { nombre: 'Comercio' })
+    incluir('prueba-administracion', 'sector', { nombre: 'Administración pública' })
+    incluir('prueba-identificacion', 'categoria', { nombre: 'Identificación' })
+    incluir('prueba-contacto', 'categoria', { nombre: 'Contacto' })
+    incluir('prueba-empresa', 'entidad', { nombre: 'Empresa ficticia de prueba', clase: 'empresa', sector: 'prueba-comercio' })
+    incluir('prueba-institucion', 'entidad', { nombre: 'Institución pública ficticia', clase: 'institucion-publica', sector: 'prueba-administracion' })
+    incluir('prueba-fuente', 'fuente', { titulo: 'Comunicado simulado', emisor: 'Equipo de pruebas', url: 'https://registro.invalid/comunicado', clase: 'primaria', independencia: 'prueba-emisor', fechaPublicacion: '2026-12-03', verificada: true })
+    incluir('prueba-guia', 'guia', { titulo: 'Guía ficticia de protección', primeraAccion: 'Revisa el canal oficial del servicio.', pasos: ['Usa un dispositivo de confianza.'], fuentes: ['prueba-fuente'], fechaVerificacion: '2026-12-24' })
+    const brecha = {
+      entidad: 'prueba-empresa', resumen: 'Exposición simulada para validar el registro local.',
+      exposicion: 'Caso ficticio, sin datos personales reales.', nexo: 'Vínculo con Guatemala simulado para la prueba.',
+      fuentes: ['prueba-fuente'], evidenciaExposicion: ['prueba-fuente'], evidenciaNexo: ['prueba-fuente'],
+      categorias: ['prueba-identificacion'], guias: ['prueba-guia'], fechaIncidente: '2026-12-02',
+      fechaPublicacion: '2026-12-03', confirmacion: 'exposicion-confirmada', riesgo: 'medio',
+      departamento: 'guatemala', evidenciaTerritorial: ['prueba-fuente'], personas: null,
+    }
+    incluir('prueba-caso-1', 'brecha', { ...brecha, titulo: 'Primera brecha ficticia' }, { claveOrigen: 'prueba-incidente-a' })
+    if (nombre === 'varios') {
+      incluir('prueba-caso-2', 'brecha', { ...brecha, titulo: 'Segundo incidente ficticio en la misma fecha' }, { claveOrigen: 'prueba-incidente-b' })
+      incluir('prueba-caso-3', 'brecha', { ...brecha, titulo: 'Brecha ficticia de una institución', entidad: 'prueba-institucion', categorias: ['prueba-contacto'], guias: [], fechaIncidente: null, personas: 0, confirmacion: 'alcance-documentado' }, { claveOrigen: 'prueba-incidente-c' })
+    }
+  }
+  if (nombre === 'ausencias' || otro) {
+    incluir('prueba-norma-fuente', 'fuente', { titulo: 'Documento oficial simulado', emisor: 'Comisión ficticia', url: 'https://registro.invalid/norma', clase: 'primaria', independencia: 'prueba-comision', verificada: true })
+    const fuentes = ['prueba-norma-fuente']
+    incluir('prueba-tema', 'tema', { jurisdiccion, titulo: 'Tema normativo ficticio', resumen: 'Escenario para probar cronologías sin trámites reales.' })
+    const base = { jurisdiccion, temas: ['prueba-tema'], clase: 'iniciativa', fuentes }
+    incluir('prueba-iniciativa-a', 'instrumento', { ...base, titulo: 'Primera iniciativa ficticia', fechaPrimeraIniciativa: '2019' })
+    incluir('prueba-iniciativa-b', 'instrumento', { ...base, titulo: 'Segunda iniciativa ficticia', fechaPrimeraIniciativa: '2020-06' })
+    incluir('prueba-norma', 'instrumento', { ...base, clase: 'decreto', titulo: 'Norma ficticia de validación', deriva: ['prueba-iniciativa-a'], vigenciaPrevista: '2027-01-01', vigenciaEfectiva: null })
+    incluir('prueba-componente', 'componente', { instrumento: 'prueba-norma', titulo: 'Centro previsto ficticio', fase: 'previsto', clase: 'centro', resumen: 'Sin operación confirmada.', fuentes })
+    const hito = { jurisdiccion, etapa: otro ? 'consulta-comunal' : 'recepcion', fechaVerificacion: '2026-12-24', estado: 'registrado', certeza: 'alta', fuentes }
+    incluir('prueba-hito-a', 'hito', { ...hito, instrumentos: ['prueba-iniciativa-a'], titulo: 'Presentación ficticia A', resumen: 'Fecha conocida por año.', fecha: '2019' })
+    incluir('prueba-hito-b', 'hito', { ...hito, instrumentos: ['prueba-iniciativa-b'], titulo: 'Presentación ficticia B', resumen: 'Fecha conocida por mes.', fecha: '2020-06' })
+    incluir('prueba-hito-c', 'hito', { ...hito, etapa: otro ? 'revision-especial' : 'aprobacion', instrumentos: ['prueba-norma'], titulo: 'Aprobación ficticia', resumen: 'Aprobación con implementación pendiente.', fecha: '2026-12-02' })
+    incluir('prueba-hito-d', 'hito', { ...hito, etapa: otro ? 'revision-especial' : 'suspension', instrumentos: ['prueba-norma'], titulo: 'Suspensión provisional ficticia reportada', resumen: 'Alcance definitivo pendiente.', fecha: '2026-12-18', certeza: 'media-alta' })
+    const evalBase = { instrumento: 'prueba-norma', fechaVerificacion: '2026-12-24', fuentes }
+    incluir('prueba-eval-aprobacion','evaluacion',{ ...evalBase, eje:'juridico', estado: otro ? 'en-consulta':'aprobado-sin-vigencia', certeza:'alta', desde:'2026-12-02', hasta:'2026-12-18', resumen:'Aprobación sin operación acreditada.' })
+    incluir('prueba-eval-juridica','evaluacion',{ ...evalBase, eje:'juridico', estado: otro ? 'en-consulta':'suspension-reportada', certeza:'media-alta', desde:'2026-12-18', resumen:'Amparo reportado en el ejercicio.' })
+    incluir('prueba-eval-operativa','evaluacion',{ ...evalBase, eje:'operativo', componente:'prueba-componente', estado:'sin-verificar', certeza:'sin-verificar', resumen:'Ausencia de evidencia de servicio.' })
+  }
+  incluir('prueba-borrador', 'guia', { titulo: 'MARCADOR-BORRADOR-PRIVADO', primeraAccion: 'Reservado.', pasos: [], fuentes: [], fechaVerificacion: '2026-12-24' }, { estado: 'borrador' })
+  return { modo: 'gt-prueba', registros, lote: {
+    id: 'prueba-' + nombre, fechaCorte: '2026-12-24',
+    seleccion: registros.filter((r) => r.estado === 'aprobado').map(({ id, numero }) => ({ id, numero })),
+  } }
+}

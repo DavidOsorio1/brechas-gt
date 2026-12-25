@@ -1,0 +1,15 @@
+---
+import Marco from '../components/Marco.astro'
+import registro from 'virtual:registro-gt'
+import { consultarBrechas, estadisticas } from '../../consultas.mjs'
+const cifras = estadisticas(registro)
+const ultimas = consultarBrechas(registro).slice(0,5)
+---
+<Marco titulo="Registro guatemalteco de brechas">
+  <p>Observatorio ciudadano de Rojo y Azul Global, Educación y Desarrollo (RAGED).</p>
+  <p>{cifras.casos} casos documentados · {cifras.entidades} entidades con casos</p>
+  <p>Las cifras corresponden al lote visible del registro.</p>
+  {ultimas.length ? <ul>{ultimas.map((fila) => <li><a href={'/brecha/' + fila.id + '/'}>{fila.titulo}</a></li>)}</ul> :
+    <p>Todavía no hay casos en este lote.</p>}
+  <p><a href="/brechas/">Consultar el registro</a></p>
+</Marco>
