@@ -8,7 +8,6 @@ import Buscador from '../components/Buscador.astro'
 import Explorar from '../components/Explorar.astro'
 import Filas from '../components/Filas.astro'
 import Icon from '../components/Icon.astro'
-import Huella from '../components/Huella.astro'
 import * as datos from '../data/consultas'
 import { slug } from '../data/registro'
 
@@ -32,7 +31,7 @@ const { brechas, empresas, instituciones } = recuento
   sprite
 >
   <section class="intro">
-    <Huella />
+    <img class="marca-gt-portada" src="/brechas-guatemala.svg" width="68" height="68" alt="" />
     <h1>
       Brechas Guatemala{' '}
       <span>Registro público de brechas de seguridad y&nbsp;exposición de datos personales en Guatemala</span>

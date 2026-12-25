@@ -96,6 +96,11 @@ declare module 'virtual:registro-estatico' {
   export const registroCliente: RegistroCliente
 }
 
+declare module 'virtual:ausencias-editorial' {
+  const registro: import('../gt/proyeccion').RegistroPublico
+  export default registro
+}
+
 declare module 'virtual:registro-gt' {
   const registro: import('../gt/proyeccion').RegistroPublico
   export default registro

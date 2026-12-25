@@ -3,7 +3,6 @@ import { territorio } from '../data/territorio.ts'
 import '../styles/global.css'
 import Externo from './Externo.astro'
 import Icon from './Icon.astro'
-import Huella from './Huella.astro'
 import Transiciones from './Transiciones.astro'
 import { iconosLista, icons, type SvgIconName } from '../data/iconos'
 import { fecha } from '../data/registro'
@@ -233,6 +232,7 @@ const actual = (href: string) =>
     <link rel="preload" href={sans} as="font" type="font/woff2" crossorigin />
     {transiciones && <Transiciones />}
     <title>{conMarca(title)}</title>
+    <link rel="icon" type="image/svg+xml" href="/brechas-guatemala.svg" />
     <meta name="description" content={description} />
     <link rel="icon" href="/icon.svg?v=2" type="image/svg+xml" />
     {noindex ? (
@@ -286,7 +286,7 @@ const actual = (href: string) =>
     </a>
     <header class="frame lateral">
       <a href="/" class="brand">
-        <Huella id="huella-g" width={30} height={32} />
+        <img src="/brechas-guatemala.svg" alt="" width="30" height="30" />
         Brechas Guatemala
       </a>
       <button class="abrir-menu" type="button" popovertarget="menu" aria-label="Abrir el menú">
@@ -334,35 +334,10 @@ const actual = (href: string) =>
       <slot />
     </main>
     <footer>
-      <svg
-        class="marca-agua"
-        viewBox="0 0 72 76"
-        aria-hidden="true"
-        fill="none"
-        stroke="#eeedeb"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        stroke-width="3.6"
-      >
-        <use href="#huella-g" />
-      </svg>
       <div class="frame">
         <div class="lema">
           <a href="/" class="brand">
-            <svg
-              class="huella"
-              width="30"
-              height="32"
-              viewBox="0 0 72 76"
-              aria-hidden="true"
-              fill="none"
-              stroke="#c9201f"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="3.6"
-            >
-              <use href="#huella-g" />
-            </svg>
+            <img src="/brechas-guatemala.svg" alt="" width="30" height="30" />
             Brechas Guatemala
           </a>
           <p>Registro público de brechas de seguridad y&nbsp;exposición de datos personales en Guatemala</p>
@@ -389,6 +364,17 @@ const actual = (href: string) =>
             </div>
           ))}
         </nav>
+        <div class="hermanos"><h2>Registros en otros países</h2><ul>
+          <li><Externo href="https://brechas.es/">España</Externo></li>
+          <li><Externo href="https://brechasar.com/">Argentina</Externo></li>
+          <li><Externo href="https://brechasmexico.com/">México</Externo></li>
+          <li><Externo href="https://brechasuy.com/">Uruguay</Externo></li>
+        </ul></div>
+        <a class="firma-raged" href="https://ragedgt.org/">
+          <span>Una iniciativa de RAGED</span>
+          <img class="firma-clara" src="/RAGEDLOGOHORIZONTAL.svg" width="185" height="27" alt="" loading="lazy" />
+          <img class="firma-oscura" src="/RAGEDLOGONEGATIVO.svg" width="164" height="29" alt="" loading="lazy" />
+        </a>
         <p class="credito">Proyecto editorial de RAGED. Código base de Miguel Ángel Durán bajo licencia MIT. <a href="/criterios/#creditos">Créditos</a>.</p>
       </div>
     </footer>

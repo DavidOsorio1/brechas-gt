@@ -25,5 +25,5 @@ export function consultarTema(registro: RegistroPublico, id: string, fechaCorte?
   hitos: RegistroPublico['hito']
   componentes: RegistroPublico['componente']
   evaluaciones: RegistroPublico['evaluacion']
-  indicadores: { iniciativas: number; primeraIniciativa: string | null; diasDesdeUltimaActuacion: number | null }
+  indicadores: { iniciativas: number; primeraIniciativa: string | null; anosCalendarioDesdePrimera: number | null; ultimaActuacion: RegistroPublico['hito'][number] | null; diasDesdeUltimaActuacion: number | null }
 } | undefined

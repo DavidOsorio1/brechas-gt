@@ -1,0 +1,13 @@
+---
+import Ausencias from '../components/Ausencias.astro'
+import registro from 'virtual:ausencias-editorial'
+import { temasDisponibles } from '../data/ausencias'
+export const prerender = false
+const ruta = Astro.params.tema
+if (ruta && !temasDisponibles(registro).some(t => t.ruta === ruta)) {
+  return new Response(null, { status: 404 })
+}
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+Astro.response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive')
+---
+<Ausencias {registro} {ruta} editorial />

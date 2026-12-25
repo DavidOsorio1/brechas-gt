@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { integracionEditorial } from './gt/editorial-ausencias.mjs'
 import { cargarRegistroLocal } from './gt/entorno.mjs'
 import { registroPresentacion } from './gt/presentacion.mjs'
 
@@ -7,6 +8,7 @@ const origen = new URL(process.env.GT_ORIGEN_LOCAL ?? 'http://127.0.0.1:4324')
 if (origen.protocol !== 'http:' || origen.hostname !== '127.0.0.1' || origen.href !== origen.origin + '/') {
   throw new Error('GT requiere una URL HTTP de loopback')
 }
+const editorial = process.env.GT_VISTA_EDITORIAL === '1' ? integracionEditorial(origen) : undefined
 const leerRegistro = () => registroPresentacion(registro)
 const registroGtPlugin = {
   name: 'registro-gt',
@@ -143,9 +145,11 @@ export default defineConfig({
     endpoint: { entrypoint: './src/data/sin-imagen.ts' },
   },
   session: false,
+  devToolbar: { enabled: false },
+  integrations: editorial ? [editorial.integracion] : [],
   build: { inlineStylesheets: 'never' },
   vite: {
-    plugins: [registroGtPlugin, registroEstaticoPlugin(), sinModulePreloadPlugin()],
+    plugins: [registroGtPlugin, registroEstaticoPlugin(), sinModulePreloadPlugin(), ...(editorial ? [editorial.plugin] : [])],
     server: { strictPort: true },
     build: { assetsInlineLimit: 0, modulePreload: false },
     define: {

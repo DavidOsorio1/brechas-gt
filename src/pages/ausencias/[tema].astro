@@ -1,0 +1,9 @@
+---
+import Ausencias from '../../components/Ausencias.astro'
+import registro from 'virtual:registro-gt'
+import { temasDisponibles } from '../../data/ausencias'
+export function getStaticPaths() {
+  return temasDisponibles(registro).map(t => ({ params: { tema: t.ruta } }))
+}
+---
+<Ausencias {registro} ruta={Astro.params.tema} />

@@ -1,0 +1,175 @@
+---
+import Layout from './Layout.astro'
+import Externo from './Externo.astro'
+import Icon from './Icon.astro'
+import '../styles/articulo.css'
+import '../styles/ausencias.css'
+import type { RegistroPublico } from '../../gt/proyeccion'
+import { actuales, ausenciasGt, consultarAusencia, etiqueta, temasDisponibles, type ConfigAusencias } from '../data/ausencias'
+
+interface Props {
+  registro: RegistroPublico
+  ruta?: string
+  editorial?: boolean
+  config?: ConfigAusencias
+}
+const { registro, ruta, editorial = false, config = ausenciasGt } = Astro.props
+const base = editorial ? '/revision-editorial/ausencias/' : '/ausencias/'
+const temas = temasDisponibles(registro, config)
+const configurado = temas.find(t => t.ruta === ruta)
+const datos = configurado && consultarAusencia(registro, configurado.id)
+const fuentes = new Map(registro.fuente.map(f => [f.id, f]))
+const documentos = (ids: string[] = []) => ids.flatMap(id => fuentes.get(id) ?? [])
+const corte = registro.lote.fechaCorte
+const estados = (id: string) => {
+  const tema = consultarAusencia(registro, id)
+  return actuales(tema?.evaluaciones.filter(e => !e.componente) ?? [], corte)
+}
+const titulo = configurado?.titulo ?? 'Ausencias'
+const ficha = datos ? {
+  ...datos,
+  anios: [...new Set(datos.hitos.map(h => h.fecha?.slice(0,4) ?? 'sin-fecha'))],
+  clases: [...new Set(datos.hitos.map(h => h.etapa))],
+  instrumentosPorId: new Map(datos.instrumentos.map(i => [i.id, i])),
+} : undefined
+---
+<Layout title={titulo} description="Seguimiento ciudadano de protección de datos y ciberseguridad" noindex={editorial}>
+  <article class="ausencias">
+    {editorial && <p class="revision-ausencias" role="note">Vista editorial local · Borradores para revisión · Corte {corte}</p>}
+    {ruta && <a class="back" href={base}><Icon name="back" /> Ausencias</a>}
+    <h1>{titulo}</h1>
+    {!ruta ? <>
+      <p class="pregunta-ausencias">¿Qué nos hace falta para proteger nuestros derechos digitales en {config.pais}?</p>
+      <ul class="temas-ausencias">{temas.map(t => {
+        const d = consultarAusencia(registro, t.id)
+        const normas = estados(t.id)
+        return <li>
+          <h2><a href={base + t.ruta + '/'}>{t.titulo}</a></h2>
+          <p>{d?.tema.resumen ?? t.resumen}</p>
+          {d ? <>
+            <p>{d.indicadores.iniciativas} iniciativas documentadas · Revisión editorial {corte}</p>
+            <p><strong>Estado normativo:</strong> {normas.find(n => n.eje === 'juridico')?.resumen ?? 'Sin verificación en este lote.'}</p>
+            <p><strong>Implementación:</strong> {normas.find(n => n.eje === 'operativo')?.resumen ?? 'Consulta la evidencia por institución en el seguimiento.'}</p>
+          </> : <p>Sin cronología aprobada en este lote.</p>}
+          <a class="history" href={base + t.ruta + '/'}>Consultar cronología <Icon name="arrow" /></a>
+        </li>
+      })}</ul>
+    </> : <>
+      <p class="pregunta-ausencias">{datos?.tema.resumen ?? configurado?.resumen}</p>
+      {!ficha ? <p>Este lote no contiene una cronología aprobada para este tema.</p> : <>
+        <dl class="indicadores-ausencias">
+          <div><dt>Primera iniciativa</dt><dd>{ficha.indicadores.primeraIniciativa?.slice(0,4) ?? 'Sin fecha'}</dd></div>
+          <div><dt>Años calendario</dt><dd>{ficha.indicadores.anosCalendarioDesdePrimera ?? 'Sin cálculo'}</dd></div>
+          <div><dt>Iniciativas documentadas</dt><dd>{ficha.indicadores.iniciativas}</dd></div>
+          <div><dt>Última actuación</dt><dd>{ficha.indicadores.ultimaActuacion?.fecha ?? 'Sin fecha'}</dd></div>
+          <div><dt>Días desde la actuación</dt><dd>{ficha.indicadores.diasDesdeUltimaActuacion ?? 'Sin fecha exacta'}</dd></div>
+          <div><dt>Revisión editorial</dt><dd>{corte}</dd></div>
+        </dl>
+        {editorial && ficha.tema.notaEditorial && <p class="note">{ficha.tema.notaEditorial}</p>}
+        <section aria-labelledby="timeline">
+          <h2 id="timeline">Cronología</h2>
+          {ficha.indicadores.ultimaActuacion && <p>Última actuación documentada: <a href={'#' + ficha.indicadores.ultimaActuacion.id}>{ficha.indicadores.ultimaActuacion.titulo}</a>.</p>}
+          <form class="filtros-ausencias" hidden>
+            <label>Año <select name="anio"><option value="">Todos</option>{ficha.anios.map(a => <option value={a}>{a === 'sin-fecha' ? 'Sin fecha' : a}</option>)}</select></label>
+            <label>Instrumento o iniciativa <select name="instrumento"><option value="">Todos</option>{ficha.instrumentos.map(i => <option value={i.id}>{i.numero ? i.numero + ' · ' : ''}{i.titulo}</option>)}</select></label>
+            <label>Tipo de acontecimiento <select name="etapa"><option value="">Todos</option>{ficha.clases.map(c => <option value={c}>{etiqueta(c)}</option>)}</select></label>
+            <button type="reset">Restablecer</button>
+          </form>
+          <p class="resultado-ausencias" role="status"></p>
+          <details class="seguimiento-ausencias grupos-ausencias">
+            <summary>Hitos por instrumento o iniciativa</summary>
+            <div class="detalle-hito">{ficha.instrumentos.map(i => {
+              const hitos = ficha.hitos.filter(h => h.instrumentos.includes(i.id))
+              return hitos.length > 0 && <details>
+                <summary>{i.numero ? i.numero + ' · ' : ''}{i.titulo} ({hitos.length})</summary>
+                <ul>{hitos.map(h => <li><a href={'#' + h.id}>{h.fecha ?? 'Sin fecha'} · {h.titulo}</a></li>)}</ul>
+              </details>
+            })}</div>
+          </details>
+          <ol class="cronologia-ausencias" aria-label="Hitos en orden cronológico">
+            {ficha.hitos.map(h => <li id={h.id} data-anio={h.fecha?.slice(0,4) ?? 'sin-fecha'} data-etapa={h.etapa} data-instrumentos={h.instrumentos.join(' ')}>
+              <details>
+                <summary><span class="fecha-hito">{h.fecha ?? 'Sin fecha'}</span><span class="etapa-hito">{etiqueta(h.etapa)}</span><strong>{h.titulo}</strong></summary>
+                <div class="detalle-hito">
+                  <p>{h.resumen}</p>
+                  <p>{h.instrumentos.map(id => ficha.instrumentosPorId.get(id)).filter(i => i).map(i => <span>{i?.numero ?? i?.titulo}<br /></span>)}</p>
+                  {h.estado && <p>Estado: {etiqueta(h.estado)}</p>}
+                  {h.fechaVerificacion && <p>Verificación: {h.fechaVerificacion}</p>}
+                  <ul>{documentos(h.fuentes).map(f => <li><Externo href={f.url}>{f.titulo}</Externo></li>)}</ul>
+                </div>
+              </details>
+            </li>)}
+          </ol>
+        </section>
+        <section>
+          <h2>¿Qué falta por implementar?</h2>
+          {ficha.instrumentos.map(i => {
+            const componentes = ficha.componentes.filter(c => c.instrumento === i.id)
+            const normativas = actuales(ficha.evaluaciones.filter(e => e.instrumento === i.id && !e.componente), corte)
+            return (componentes.length > 0 || normativas.length > 0) && <details class="seguimiento-ausencias">
+              <summary>{i.numero ? i.numero + ' · ' : ''}{i.titulo}</summary>
+              <div class="detalle-hito">
+                <h3>Situación del instrumento</h3>
+                {(['juridico','operativo'] as const).map(eje => <p><strong>{eje === 'juridico' ? 'Jurídico' : 'Operativo'}:</strong> {normativas.find(e => e.eje === eje)?.estado.replaceAll('-', ' ') ?? 'Sin verificar'}</p>)}
+                {normativas.map(e => <p>{e.resumen} {e.fechaVerificacion} {documentos(e.fuentes).map(f => <Externo href={f.url}>{f.titulo}</Externo>)}</p>)}
+                {componentes.map(c => {
+                  const evidencias = actuales(ficha.evaluaciones.filter(e => e.componente === c.id), corte)
+                  return <section class="componente-ausencias">
+                    <h4>{c.titulo}</h4>
+                    <p>{c.resumen}</p>
+                    <dl><dt>Estado jurídico</dt><dd>{evidencias.find(e => e.eje === 'juridico')?.estado.replaceAll('-', ' ') ?? etiqueta(c.fase)}</dd>
+                    <dt>Estado operativo</dt><dd>{evidencias.find(e => e.eje === 'operativo')?.estado.replaceAll('-', ' ') ?? 'Sin verificar'}</dd></dl>
+                    <ul>{documentos(c.fuentes).map(f => <li><Externo href={f.url}>{f.titulo}</Externo></li>)}</ul>
+                    {evidencias.map(e => <p>{e.resumen} {e.fechaVerificacion} {documentos(e.fuentes).map(f => <Externo href={f.url}>{f.titulo}</Externo>)}</p>)}
+                  </section>
+                })}
+              </div>
+            </details>
+          })}
+          {!ficha.componentes.length && !ficha.evaluaciones.length && <p>Sin componentes ni evaluaciones en este lote.</p>}
+        </section>
+        <section>
+          {ficha.tema.panorama && <><h2>¿Qué tenemos actualmente?</h2><p>{ficha.tema.panorama}</p></>}
+          {ficha.tema.pendiente && <><h3>¿Qué hace falta?</h3><p>{ficha.tema.pendiente}</p></>}
+          <h2>¿Por qué debería importarme?</h2>
+          <p>{ficha.tema.importancia ?? ficha.tema.resumen}</p>
+          <h3>¿Qué puedo hacer mientras tanto?</h3>
+          <p>{ficha.tema.orientacion ?? 'Consulta las fuentes de cada hito y el canal oficial de la entidad correspondiente.'}</p>
+          <h3>Documentos originales</h3>
+          <p>Los documentos consultados se enlazan en los hitos y en el seguimiento institucional.</p>
+        </section>
+      </>}
+    </>}
+  </article>
+</Layout>
+<script>
+  const form = document.querySelector<HTMLFormElement>('.filtros-ausencias')
+  if (form) {
+    const hitos = [...document.querySelectorAll<HTMLElement>('.cronologia-ausencias > li')]
+    const resultado = document.querySelector('.resultado-ausencias')!
+    function aplicar() {
+      if (!form) return
+      const datos = new FormData(form)
+      let visibles = 0
+      for (const hito of hitos) {
+        hito.hidden = !['anio','etapa'].every(c => !datos.get(c) || datos.get(c) === hito.dataset[c]) ||
+          !!datos.get('instrumento') && !hito.dataset.instrumentos?.split(' ').includes(String(datos.get('instrumento')))
+        if (!hito.hidden) visibles++
+      }
+      resultado.textContent = visibles + (visibles === 1 ? ' hito' : ' hitos')
+    }
+    form.hidden = false
+    form.addEventListener('change', aplicar)
+    form.addEventListener('reset', () => queueMicrotask(aplicar))
+    function abrirHito() {
+      const destino = hitos.find(h => '#' + h.id === location.hash)
+      if (!destino) return
+      if (destino.hidden) { form?.reset(); aplicar() }
+      destino.querySelector('details')!.open = true
+      destino.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+    addEventListener('hashchange', abrirHito)
+    aplicar()
+    abrirHito()
+  }
+</script>

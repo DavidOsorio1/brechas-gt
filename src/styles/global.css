@@ -816,3 +816,20 @@ article .meta img {
   display: inline-flex;
   align-items: center;
 }
+
+.firma-raged {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  justify-self: start;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: .55rem;
+  max-width: 100%;
+  font-size: .82rem;
+}
+.firma-raged img { max-width: 100%; height: auto; }
+.firma-raged .firma-oscura { display: none; }
+[data-tema='oscuro'] .firma-raged .firma-clara { display: none; }
+[data-tema='oscuro'] .firma-raged .firma-oscura { display: block; padding: .3rem; background: #0b1733; }
+.marca-gt-portada { display: block; margin-block-end: .85rem; }
+:focus-visible { outline: 2px solid light-dark(#2164a0, #91cdfa); outline-offset: 3px; }
