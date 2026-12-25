@@ -12,7 +12,7 @@ export const prerender = true
 const porEmpresa = Map.groupBy(brechas, (b) => b.empresa)
 const casos = (id: string) => porEmpresa.get(id)!
 const sugeridas = empresas
-  .filter((e) => !e.publica)
+  .filter((e) => porEmpresa.has(e.id))
   .sort(
     (a, b) =>
       casos(b.id).length - casos(a.id).length || casos(b.id)[0].fecha.localeCompare(casos(a.id)[0].fecha),
@@ -21,7 +21,7 @@ const sugeridas = empresas
 ---
 
 <Layout
-  title="Mis empresas: qué datos tuyos se pueden cruzar"
+  title="Mis entidades: qué datos tuyos se pueden cruzar"
   description="Marca las empresas de las que eres cliente y mira sus brechas, qué datos se expusieron y qué hacer. La lista se guarda solo en tu dispositivo."
 >
   <div class="cifras registros">
@@ -29,7 +29,7 @@ const sugeridas = empresas
       <Icon name="back" />
       Portada
     </a>
-    <h1>Mis empresas</h1>
+    <h1>Mis entidades</h1>
     <p class="entradilla">
       Marca de cuáles eres o has sido cliente y mira qué datos tuyos se pueden juntar.
     </p>
@@ -48,7 +48,7 @@ const sugeridas = empresas
     </noscript>
     <div id="mias" hidden>
       <form id="anadir" role="search">
-        <label for="empresa">Añade una empresa</label>
+        <label for="empresa">Añade una entidad</label>
         <input
           id="empresa"
           type="search"
@@ -106,7 +106,7 @@ const sugeridas = empresas
     </div>
     <p class="note">
       El registro es parcial. Que una empresa no aparezca, o aparezca sin un dato, no significa que nunca
-      lo haya perdido. Si falta una brecha, <a href="/avisar/">avísanos</a>.
+      lo haya perdido. Consulta <a href="/criterios/">los criterios del registro</a>.
     </p>
   </div>
   <script src="../mis-empresas.ts"></script>

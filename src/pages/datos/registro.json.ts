@@ -1,8 +1,3 @@
-import { registroCliente } from 'virtual:registro-estatico'
-
-export const prerender = true
-
-const cuerpo = JSON.stringify(registroCliente)
-
-export const GET = () =>
-  new Response(cuerpo, { headers: { 'Content-Type': 'application/json; charset=utf-8' } })
+import registro from 'virtual:registro-gt'
+import { indicePublico } from '../../../gt/salidas.mjs'
+export const GET = () => Response.json(indicePublico(registro))

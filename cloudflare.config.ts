@@ -1,22 +1,13 @@
-import { config } from './scripts/config.mjs'
-import { bindings, defineConfig, exports } from 'cf/config'
+import { defineConfig, bindings } from 'cf/config'
+
 export default defineConfig({
-  accountId: config.accountId,
   worker: {
-    name: 'brechas-es',
+    name: 'brechas-gt-local',
     entrypoint: './src/worker.ts',
     compatibilityDate: '2026-12-10',
-    domains: config.zona ? ['brechas.es'] : [],
-    workersDev: config.workersDevTemporal === true,
+    workersDev: false,
     previewUrls: false,
     observability: { enabled: false },
-    assets: { runWorkerFirst: ['/api/*', '/mcp', '/mcp/'] },
-    env: {
-      ASSETS: bindings.assets(),
-      DB: bindings.d1({ id: config.baseDatos }),
-      AVISOS: bindings.kv({ id: config.namespace }),
-      TURNSTILE: bindings.secret(),
-    },
-    exports: { Limite: exports.durableObject({ storage: 'sqlite' }) },
+    env: { ASSETS: bindings.assets() },
   },
 })

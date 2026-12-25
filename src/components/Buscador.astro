@@ -1,6 +1,7 @@
 ---
+import registro from 'virtual:registro-gt'
 import Icon from './Icon.astro'
-import { clave, claveSector, ruta, type Filtros, type Recuento, type Vista } from '../data/filtros'
+import { clave, claveSector, opcionesConfirmacion, ruta, type Filtros, type Recuento, type Vista } from '../data/filtros'
 import type { IconName } from '../data/iconos'
 import { riesgos } from '../data/registro'
 
@@ -12,8 +13,8 @@ interface Props {
   filtros?: Filtros
 }
 const { vista, anios, sectores, recuento, filtros = {} } = Astro.props
-const { anio, riesgo, sector, reiteradas, q, orden } = filtros
-const activos = !!(anio || riesgo || sector || reiteradas)
+const { anio, riesgo, sector, reiteradas, q, orden, categoria, confirmacion } = filtros
+const activos = !!(anio || riesgo || sector || reiteradas || categoria || confirmacion)
 
 interface Grupo {
   /** id del desplegable, que también enlaza su fila de fichas. */
@@ -43,7 +44,7 @@ const grupos: Grupo[] = [
     icono: 'risk',
     todos: 'Todos los riesgos',
     elegido: riesgo ? clave(riesgo) : '',
-    opciones: riesgos.map((r, i) => ({ valor: clave(r), texto: r, nivel: i })),
+    opciones: riesgos.flatMap((r, i) => r === "Sin evaluar" ? [{ valor: clave(r), texto: r, nivel: i }] : []),
   },
   {
     id: 'sector',
@@ -55,6 +56,14 @@ const grupos: Grupo[] = [
     opciones: sectores.map((s) => ({ valor: claveSector(s), texto: s })),
   },
 ]
+grupos.push(
+  { id: 'categoria', name: 'categoria', titulo: 'Categoría', icono: 'sliders',
+    todos: 'Todas las categorías', elegido: categoria ?? '',
+    opciones: registro.categoria.map(({ id, nombre }) => ({ valor: id, texto: nombre })) },
+  { id: 'confirmacion', name: 'confirmacion', titulo: 'Confirmación', icono: 'escudo',
+    todos: 'Toda confirmación', elegido: confirmacion ?? '',
+    opciones: opcionesConfirmacion.map(([valor, texto]) => ({ valor, texto })) },
+)
 const nivel = (o: Grupo['opciones'][number]) => o.nivel !== undefined && 'level' + o.nivel
 ---
 

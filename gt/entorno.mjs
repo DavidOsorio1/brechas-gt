@@ -29,7 +29,7 @@ export function entradaLocal(env = process.env) {
 
 export async function conD1(nombre, operar, opciones = {}) {
   if (!/^[a-z0-9-]+$/.test(nombre)) throw new Error('Identificador D1 local inválido')
-  const { Miniflare, convertV4MiniflareOptions, Log, LogLevel } = await import(pathToFileURL(desdePlugin.resolve('miniflare')).href)
+  const { Miniflare, convertV4MiniflareOptions, Log, LogLevel } = await import(/* @vite-ignore */ pathToFileURL(desdePlugin.resolve('miniflare')).href)
   const mf = new Miniflare(convertV4MiniflareOptions({
     modules: true,
     script: 'export default { fetch() { return new Response(null, { status: 404 }) } }',

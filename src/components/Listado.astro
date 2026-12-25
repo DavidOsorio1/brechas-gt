@@ -1,7 +1,6 @@
 ---
 import '../styles/registro.css'
 import '../styles/etiquetas-iconos.css'
-import AyudaRiesgo from './AyudaRiesgo.astro'
 import Buscador from './Buscador.astro'
 import Etiquetas from './Etiquetas.astro'
 import Explorar from './Explorar.astro'
@@ -114,7 +113,6 @@ const { titulo, pagina, total, descripcion } = textosListado(vista, filtros, sec
         <Filas {brechas} {filtros} />
       )}
     </div>
-    <AyudaRiesgo />
     <p class="sr" aria-live="polite" id="total">
       {total}
     </p>

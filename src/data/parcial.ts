@@ -154,7 +154,7 @@ export async function renderParcial(vista: Vista, filtros: Filtros, url: URL, si
     `<a href="${esc(ruta('instituciones', { ...filtros, orden: undefined }))}"${vista === 'instituciones' ? ' aria-current="true"' : ''}>Instituciones <span>${recuento.instituciones}</span></a>` +
     `</nav>`
 
-  const html = `<!doctype html><html lang="es"><head><meta charset="utf-8">${head}</head><body><h1 id="titulo">${esc(titulo)}</h1>${vistas}<div id="resultados">${resultados}</div><p class="sr" aria-live="polite" id="total">${esc(total)}</p></body></html>`
+  const html = `<!doctype html><html lang="es-GT"><head><meta charset="utf-8">${head}</head><body><h1 id="titulo">${esc(titulo)}</h1>${vistas}<div id="resultados">${resultados}</div><p class="sr" aria-live="polite" id="total">${esc(total)}</p></body></html>`
 
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } })
 }

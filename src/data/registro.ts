@@ -1,4 +1,5 @@
-export const riesgos = ['Muy alto', 'Alto', 'Medio', 'Bajo'] as const
+import { territorio } from './territorio.ts'
+export const riesgos = ['Muy alto', 'Alto', 'Medio', 'Bajo', 'Sin evaluar'] as const
 export type Riesgo = (typeof riesgos)[number]
 
 /** Columnas de la empresa que deciden sus etiquetas. */
@@ -13,6 +14,7 @@ export interface Distintivos {
   participacion_publica: string | null
 }
 export interface Resumen extends Distintivos {
+  slug?: string
   empresa: string
   nombre: string
   fecha: string
@@ -54,12 +56,12 @@ export interface Empresa extends Distintivos {
 /** Casos que destaca la portada: los de mayor riesgo entre los más recientes. */
 export const graves = { riesgos: ['Muy alto', 'Alto'], dias: 30, cantidad: 4 } as const
 
-export const slug = (b: Pick<Resumen, 'empresa' | 'fecha'>) => b.empresa + '-' + b.fecha
-export const original = (id: string) => '/logos/' + id + '.png'
-export const miniatura = (id: string) => '/logos/' + id + '.avif'
+export const slug = (b: Pick<Resumen, 'empresa' | 'fecha' | 'slug'>) => b.slug ?? (b.empresa + '-' + b.fecha)
+export const original = (id: string) => '/entidad.svg' + (id ? '#' + encodeURIComponent(id) : '')
+export const miniatura = (id: string) => original(id)
 // Crear un formateador cuesta más que usarlo, y cada lista escribe cientos de fechas.
 const formato = (month: 'short' | 'long') =>
-  new Intl.DateTimeFormat('es-ES', { timeZone: 'UTC', day: 'numeric', month, year: 'numeric' })
+  new Intl.DateTimeFormat(territorio.idioma, { timeZone: 'UTC', day: 'numeric', month, year: 'numeric' })
 // PURE los deja fuera del JavaScript del buscador, que no escribe fechas.
 const largo = /* @__PURE__ */ formato('long')
 const corto = /* @__PURE__ */ formato('short')

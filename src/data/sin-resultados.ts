@@ -18,7 +18,7 @@ const filtradaPor = (...filtros: unknown[]) => filtros.some(Boolean)
  */
 export function sinResultados(
   vista: Vista,
-  { q, anio, riesgo, sector, reiteradas }: Filtros,
+  { q, anio, riesgo, sector, reiteradas, categoria, confirmacion }: Filtros,
   empresas: { id: string; nombre: string }[],
   sinFiltros: number,
   recuento: Recuento,
@@ -30,12 +30,12 @@ export function sinResultados(
     const n = recuento[otra]
     const enlace = n === 1 ? (otra === 'empresas' ? '1 empresa' : '1 institución') : n + ' ' + otra
     return (
-      `<div id="empty"><p class="titular">No tenemos ninguna ${una} ${q ? `con «${esc(q)}»${filtradaPor(anio, riesgo, sector, reiteradas) ? ' y estos filtros' : ''}` : 'con estos filtros'}</p>` +
-      `<p class="sugerencia">Sí hay <a href="${esc(ruta(otra, { q, anio, riesgo, sector, reiteradas }))}">${enlace}</a></p>` +
+      `<div id="empty"><p class="titular">No tenemos ninguna ${una} ${q ? `con «${esc(q)}»${filtradaPor(anio, riesgo, sector, reiteradas, categoria, confirmacion) ? ' y estos filtros' : ''}` : 'con estos filtros'}</p>` +
+      `<p class="sugerencia">Sí hay <a href="${esc(ruta(otra, { q, anio, riesgo, sector, reiteradas, categoria, confirmacion }))}">${enlace}</a></p>` +
       `<p><a href="${ruta(vista)}">Ver todas las ${vista}</a></p></div>`
     )
   }
-  const filtrada = filtradaPor(anio, riesgo, sector, reiteradas)
+  const filtrada = filtradaPor(anio, riesgo, sector, reiteradas, categoria, confirmacion)
   const sugeridas = q && !sinFiltros ? parecidos(q, empresas) : []
   const enlaces = sugeridas.map((e) => `<a href="/empresa/${e.id}/">${esc(e.nombre)}</a>`)
   const lista =
@@ -50,7 +50,7 @@ export function sinResultados(
       ? `<p class="sugerencia"><a href="${esc(ruta(vista, { q }))}">Quitar los filtros</a> y ver ${sinFiltros === 1 ? '1 brecha' : sinFiltros + ' brechas'}</p>`
       : '') +
     '<p>Eso no significa que no la haya habido: solo recogemos los casos que hemos podido documentar. ' +
-    'Si has recibido un aviso o conoces una fuente, <a href="/avisar/">cuéntanoslo</a>.</p>' +
+    '<a href="/criterios/">Consulta cómo verificamos los casos</a>.</p>' +
     `<p><a href="${ruta(vista)}">Ver todo el registro</a></p></div>`
   )
 }

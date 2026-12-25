@@ -1,8 +1,9 @@
+import { territorio } from './territorio.ts'
 import { fecha, riesgos, type Brecha, type Resumen } from './registro.ts'
 
 /** Google puede recortar los títulos y las descripciones más largos. */
 export const limites = { titulo: 65, descripcion: 165 }
-const marca = ' · brechas.es'
+const marca = ' · ' + territorio.nombre
 
 /** La primera opción que cabe. Van de la más completa a la más corta. */
 export const elegir = (maximo: number, ...opciones: string[]) =>
@@ -11,7 +12,7 @@ export const elegir = (maximo: number, ...opciones: string[]) =>
 /** Añade el nombre de la web solo si cabe: Google ya lo muestra encima del título. */
 export const conMarca = (titulo: string) => elegir(limites.titulo, titulo + marca, titulo)
 
-const mesAnio = /* @__PURE__ */ new Intl.DateTimeFormat('es-ES', {
+const mesAnio = /* @__PURE__ */ new Intl.DateTimeFormat(territorio.idioma, {
   timeZone: 'UTC',
   month: 'long',
   year: 'numeric',
@@ -85,7 +86,7 @@ const lista = /* @__PURE__ */ new Intl.ListFormat('es')
 
 /** «2 de riesgo alto y 5 de riesgo medio». */
 export const porRiesgo = (casos: Pick<Resumen, 'riesgo'>[]) => {
-  const conteo = [0, 0, 0, 0]
+  const conteo = riesgos.map(() => 0)
   for (const c of casos) conteo[riesgos.indexOf(c.riesgo)]++
   const partes: string[] = []
   for (let i = 0; i < riesgos.length; i++)

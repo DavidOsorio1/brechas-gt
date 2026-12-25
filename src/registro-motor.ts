@@ -1,3 +1,4 @@
+import { conMarca } from './data/textos'
 import type { RegistroCliente } from 'virtual:registro-estatico'
 import {
   cabecera,
@@ -38,7 +39,6 @@ const entidadesHtml: Record<string, string> = {
   "'": '&#x27;',
 }
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => entidadesHtml[c])
-const conMarca = (titulo: string) => (titulo.length + 13 <= 65 ? titulo + ' · brechas.es' : titulo)
 const iconoUse = (name: string, size: number) =>
   `<svg aria-hidden="true" width="${size}" height="${size}"><use href="#i-${name}"></use></svg>`
 const logoHtml = (id: string, i: number) =>
@@ -52,6 +52,9 @@ interface EntidadLocal extends Distintivos {
 }
 
 interface BrechaLocal extends Distintivos {
+  slug: string
+  categorias: string[]
+  confirmacion: string
   empresa: string
   nombre: string
   fecha: string
@@ -73,10 +76,10 @@ interface DatosLocales {
 
 let promesaDatos: Promise<DatosLocales | null> | undefined
 
-// Carga del índice estático (/datos/registro.json, 0 invocaciones de Worker) en paralelo al módulo.
+// Carga del índice estático (/datos/indice.json, 0 invocaciones de Worker) en paralelo al módulo.
 function cargarDatos(): Promise<DatosLocales | null> {
   if (!promesaDatos) {
-    promesaDatos = fetch(`/datos/registro.json?v=${import.meta.env.BRECHAS_BUILD}`)
+    promesaDatos = fetch(`/datos/indice.json?v=${import.meta.env.BRECHAS_BUILD}`)
       .then((res) => (res.ok ? (res.json() as Promise<RegistroCliente>) : null))
       .then((raw) => {
         if (!raw) return null
@@ -85,12 +88,15 @@ function cargarDatos(): Promise<DatosLocales | null> {
         const clavesSector = raw.e.map((e) => claveSector(e[6]))
         const brechas: BrechaLocal[] = new Array(raw.b.length)
         for (let i = 0; i < raw.b.length; i++) {
-          const [ei, fechaIso, riesgoIdx, resumen, extraNorm, revisar] = raw.b[i]
+          const [ei, fechaIso, riesgoIdx, resumen, extraNorm, revisar, , slug, categorias, confirmacion] = raw.b[i]
           const [id, nombre, ibex35, gran_empresa, publica, participacion_publica] = raw.e[ei]
           conteo[ei]++
           if (!ultima[ei]) ultima[ei] = fechaIso
           brechas[i] = {
             empresa: id,
+            slug,
+            categorias,
+            confirmacion,
             nombre,
             ibex35,
             gran_empresa,
@@ -231,6 +237,8 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
     if (filtros.riesgo && b.riesgo !== filtros.riesgo) continue
     if (filtros.sector && b.sector !== filtros.sector) continue
     if (filtros.reiteradas && !datos.repetidas.has(b.empresa)) continue
+    if (filtros.categoria && !b.categorias.includes(filtros.categoria)) continue
+    if (filtros.confirmacion && b.confirmacion !== filtros.confirmacion) continue
     if (!contiene(b.texto, buscadas)) continue
     filtradas.push(b)
   }
@@ -265,7 +273,7 @@ function renderLocal(datos: DatosLocales, vista: Vista, filtros: Filtros) {
     const filas = filtradas
       .map(
         (b, i) =>
-          `<a class="row grid" href="/brecha/${b.empresa}-${b.fecha}/"><time datetime="${b.fecha}">${fecha(b.fecha, true)}</time><strong>${logoHtml(b.empresa, i)}<span class="nombre">${esc(b.nombre)} ${etiquetasIconosHtml(b, b.revisar)}</span></strong><span class="data">${esc(b.resumen)}</span><span class="risk level${b.riesgoIdx}">${b.riesgo}</span></a>`,
+          `<a class="row grid" href="/brecha/${esc(b.slug)}/"><time datetime="${b.fecha}">${fecha(b.fecha, true)}</time><strong>${logoHtml(b.empresa, i)}<span class="nombre">${esc(b.nombre)} ${etiquetasIconosHtml(b, b.revisar)}</span></strong><span class="data">${esc(b.resumen)}</span><span class="risk level${b.riesgoIdx}">${b.riesgo}</span></a>`,
       )
       .join('')
     resultadosHtml = `<div id="brechas">${leyendaHtml(filtradas)}${cabecera(filtros)}${filas}</div>`
@@ -438,6 +446,8 @@ export function alVolver() {
   year.value = estado.anio ?? ''
   risk.value = estado.riesgo ? clave(estado.riesgo) : ''
   sector.value = estado.sector ?? ''
+  campo<HTMLSelectElement>('categoria').value = estado.categoria ?? ''
+  campo<HTMLSelectElement>('confirmacion').value = estado.confirmacion ?? ''
   reiteradas.checked = !!estado.reiteradas
   fijarOrden(vista === 'brechas' ? estado.orden : undefined)
   void actualizar(false, true, { vista, filtros: estado })

@@ -21,7 +21,13 @@ const ir = () => {
     reiteradas.checked && 'reiteradas',
   ]
   const q = buscar.value.trim().slice(0, 100)
-  const query = q ? '?q=' + encodeURIComponent(q) : ''
+  const params = new URLSearchParams()
+  if (q) params.set('q', q)
+  for (const nombre of ['categoria', 'confirmacion']) {
+    const valor = campo<HTMLSelectElement>(nombre).value
+    if (valor) params.set(nombre, valor)
+  }
+  const query = params.size ? '?' + params : ''
   location.assign('/' + partes.filter(Boolean).join('/') + '/' + query)
 }
 

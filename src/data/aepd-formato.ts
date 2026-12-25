@@ -18,9 +18,9 @@ export const totalAnual = ({ mensual, anual }: SerieBase, year: string) =>
 export const ciber = 'Ciberincidente: '
 export const ordenar = (tabla: Tabla) => Object.entries(tabla).sort((a, b) => b[1] - a[1])
 
-const formato = new Intl.NumberFormat('es-ES')
+const formato = new Intl.NumberFormat('es-GT')
 const compacto = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 })
-const proporcion = new Intl.NumberFormat('es-ES', { style: 'percent', maximumFractionDigits: 0 })
+const proporcion = new Intl.NumberFormat('es-GT', { style: 'percent', maximumFractionDigits: 0 })
 export const numero = (valor: number) => formato.format(valor)
 export const decimal = (valor: number) => compacto.format(valor)
 export const millones = (valor: number) => decimal(valor / 1e6)

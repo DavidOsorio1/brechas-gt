@@ -15,7 +15,7 @@ export interface Cruzable {
 
 /**
  * Datos que se pueden juntar entre las brechas de varias empresas, en el orden en que se muestran.
- * La letra los abrevia en /datos/registro.json.
+ * La letra los abrevia en /datos/indice.json.
  */
 export const cruzables: Cruzable[] = [
   {

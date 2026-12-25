@@ -1,16 +1,16 @@
 import { beforeAll, expect, spyOn, test } from 'bun:test'
-import { $, abrir, escribir, hasta } from './navegador'
+import { $, abrir, escribir, hasta, delServidor } from './navegador'
 
 beforeAll(() => abrir('/'))
 
 test('el buscador abre el listado con los filtros en la URL canónica', () => {
   const ir = spyOn(location, 'assign').mockImplementation(() => {})
   const anio = $<HTMLSelectElement>('#year').options[1].value
-  $<HTMLInputElement>('#buscar').value = '  Iberdrola '
+  $<HTMLInputElement>('#buscar').value = '  institucion '
   $<HTMLSelectElement>('#year').value = anio
-  $<HTMLSelectElement>('#risk').value = 'alto'
+  $<HTMLSelectElement>('#risk').value = 'sin-evaluar'
   $<HTMLFormElement>('#buscador').requestSubmit()
-  expect(ir).toHaveBeenCalledWith(`/brechas/${anio}/riesgo-alto/?q=Iberdrola`)
+  expect(ir).toHaveBeenCalledWith(`/brechas/${anio}/riesgo-sin-evaluar/?q=institucion`)
   ir.mockRestore()
 })
 
@@ -32,29 +32,25 @@ test('al escribir filtra la lista y cambia la URL; al borrar o volver repone la 
   $<HTMLSelectElement>('#year').value = ''
   $<HTMLSelectElement>('#risk').value = ''
 
-  escribir(buscar, 'iberdrola')
-  await hasta(() => location.pathname + location.search === '/brechas/?q=iberdrola')
+  escribir(buscar, 'institucion')
+  await hasta(() => location.pathname + location.search === '/brechas/?q=institucion')
   expect(filas().length).toBeGreaterThan(0)
-  expect(filas().every((href) => href!.includes('iberdrola'))).toBe(true)
+  expect(filas().every((href) => href === '/brecha/prueba-caso-3/')).toBe(true)
   expect($('.todas').hidden).toBe(true)
 
   $('#borrar').click()
   await hasta(() => location.pathname + location.search === '/')
   comoAlPrincipio()
 
-  escribir(buscar, 'iberdrola')
-  await hasta(() => location.search === '?q=iberdrola')
+  escribir(buscar, 'institucion')
+  await hasta(() => location.search === '?q=institucion')
   history.back()
   await hasta(() => location.pathname === '/' && !buscar.value)
   comoAlPrincipio()
 })
 
-test('«Cómo se producen» avisa de que una notificación puede indicar varias vías', () => {
-  const grafica = [...document.querySelectorAll('.contexto .grafica')].find(
-    (figura) => $('h3', figura).textContent === 'Cómo se producen',
-  )!
-  // Debajo de las barras, para que queden a la altura de las de «Gravedad para las personas».
-  expect($('.barras + .aclaracion', grafica).textContent).toContain(
-    'Una misma notificación puede indicar varias vías',
-  )
+test('las estadísticas usan el mismo lote que el registro local', async () => {
+  const estadisticas = await delServidor('/estadisticas/')
+  expect(estadisticas.querySelector('.barras li b')?.textContent).toBe('3')
+  expect(estadisticas.querySelector('a[download]')?.getAttribute('href')).toBe('/datos/registro.json')
 })

@@ -7,8 +7,6 @@ import Etiquetas from '../../components/Etiquetas.astro'
 import Icon from '../../components/Icon.astro'
 import Logo from '../../components/Logo.astro'
 import Mia from '../../components/Mia.astro'
-import Pregunta from '../../components/Pregunta.astro'
-import Riesgo from '../../components/Riesgo.astro'
 import { cercanas } from '../../data/cercanas'
 import { claveSector, esInstitucion, ruta } from '../../data/filtros'
 import { slug, fecha } from '../../data/registro'
@@ -20,24 +18,22 @@ export function getStaticPaths() {
   const porEmpresa = Map.groupBy(brechas, (b) => b.empresa)
   const porSector = Map.groupBy(brechas, (b) => b.sector)
   return empresas
-    .filter((e) => porEmpresa.has(e.id))
     .map((e) => ({
       params: { id: e.id },
       props: {
-        empresa: { ...e, casos: porEmpresa.get(e.id)!, casosSector: porSector.get(e.sector)! },
+        empresa: { ...e, casos: porEmpresa.get(e.id) ?? [], casosSector: porSector.get(e.sector) ?? [] },
       },
     }))
 }
 
 const { empresa } = Astro.props
-const { id, nombre, sector, privacidad, casos, casosSector } = empresa
+const { id, nombre, sector, casos, casosSector } = empresa
 const institucion = esInstitucion(empresa)
 const lista = institucion ? 'instituciones' : 'empresas'
-const [{ fecha: ultima, riesgo }] = casos
-const anio = ultima.slice(0, 4)
+const anio = casos[0]?.fecha.slice(0, 4)
 const entidades = new Set(casosSector.map((c) => c.empresa))
-const cercanos = cercanas(casosSector, casos[0], 5)
-const resumen = resumirHistorial(nombre, casos)
+const cercanos = casos.length ? cercanas(casosSector, casos[0], 5) : []
+const resumen = casos.length ? resumirHistorial(nombre, casos) : "No hay brechas documentadas en este lote."
 let modificada = ''
 for (const c of casos) if (c.revision > modificada) modificada = c.revision
 ---
@@ -48,7 +44,7 @@ for (const c of casos) if (c.revision > modificada) modificada = c.revision
   company={nombre}
   {institucion}
   modified={modificada}
-  description={descripcionEmpresa(nombre, casos, resumen)}
+  description={casos.length ? descripcionEmpresa(nombre, casos, resumen) : resumen}
 >
   <article>
     <a class="back" href={ruta(lista)}>
@@ -57,7 +53,7 @@ for (const c of casos) if (c.revision > modificada) modificada = c.revision
     </a>
     <div class="meta">
       <Logo {id} size={40} />
-      <a class="sector" href={ruta('brechas', { sector: claveSector(sector) })}>
+      <a class="sector" href={casos.length ? ruta('brechas', { sector: claveSector(sector) }) : ruta(lista)}>
         {sector}
       </a>
       <Etiquetas {empresa} enlaces />
@@ -71,7 +67,6 @@ for (const c of casos) if (c.revision > modificada) modificada = c.revision
           <span>
             Aviso del <time datetime={c.fecha}>{fecha(c.fecha)}</time>
           </span>
-          <Riesgo nivel={c.riesgo} />
           <Etiquetas porConfirmar={!!c.revisar} />
         </div>
         <h2>{c.titulo}</h2>
@@ -82,7 +77,6 @@ for (const c of casos) if (c.revision > modificada) modificada = c.revision
         </span>
       </a>
     ))}
-    <Pregunta {nombre} {privacidad} />
     {cercanos.length > 0 && (
       <section aria-labelledby="sector">
         <h2 id="sector">{sector} en el registro</h2>
@@ -98,8 +92,7 @@ for (const c of casos) if (c.revision > modificada) modificada = c.revision
           ))}
         </ul>
         <p>
-          Consulta también las <a href={ruta(lista, { anio })}>{lista} con brechas de {anio}</a> y las{' '}
-          <a href={ruta(lista, { riesgo })}>{lista} con brechas de riesgo {riesgo.toLowerCase()}</a>.
+          Consulta también las <a href={ruta(lista, { anio })}>{lista} con brechas de {anio}</a>.
         </p>
       </section>
     )}

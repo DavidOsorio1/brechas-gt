@@ -56,7 +56,7 @@ export async function facetas(vista: Vista) {
   })
   const grupos = {
     Año: idx.anios().map((anio) => enlace(anio, { anio }, idx.porAnio().get(anio))),
-    Riesgo: riesgos.map((riesgo) => enlace(riesgo, { riesgo }, porRiesgo.get(riesgo))),
+    Riesgo: riesgos.filter((riesgo) => riesgo !== "Sin evaluar").map((riesgo) => enlace(riesgo, { riesgo }, porRiesgo.get(riesgo))),
     Sector: idx.sectores().map((s) => enlace(s, { sector: claveSector(s) }, idx.porSector().get(s))),
     Historial: [
       enlace(
@@ -93,6 +93,8 @@ export async function filtrar({
   sector: clave,
   reiteradas,
   q,
+  categoria,
+  confirmacion,
   orden,
 }: Filtros): Promise<Entrada[]> {
   const idx = await leerIndice()
@@ -100,7 +102,7 @@ export async function filtrar({
   const sector = clave && idx.sectores().find((s) => claveSector(s) === clave)
   if (clave && !sector) return []
   const origen = anio ? (idx.porAnio().get(anio) ?? []) : idx.brechas
-  if (!riesgo && !sector && !reiteradas && !buscadas.length) return ordenar(origen, orden)
+  if (!riesgo && !sector && !reiteradas && !categoria && !confirmacion && !buscadas.length) return ordenar(origen, orden)
 
   const repetidas = reiteradas ? idx.reiteradas() : undefined
   const resultado = origen.filter(
@@ -108,6 +110,8 @@ export async function filtrar({
       (!riesgo || b.riesgo === riesgo) &&
       (!sector || idx.entidades.get(b.empresa)!.sector === sector) &&
       (!repetidas || repetidas.has(b.empresa)) &&
+      (!categoria || b.categorias.includes(categoria)) &&
+      (!confirmacion || confirmacion === b.confirmacion) &&
       contiene(textoDe(b), buscadas),
   )
   return ordenar(resultado, orden)

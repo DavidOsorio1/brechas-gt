@@ -1,9 +1,8 @@
 // «Mis empresas»: cruza las que has marcado con el registro. La lista no sale del navegador.
-// Los logos salen de una sola imagen con todos: pedirlos sueltos revelaría qué empresas ha marcado cada persona.
+// El icono genérico se comparte entre entidades y no identifica ninguna selección.
 import type { RegistroCliente } from 'virtual:registro-estatico'
 import { cruzables } from './data/cruce'
 import { guardarMias, leerMias } from './data/mias'
-import { columnas, posicion, rutaMosaico } from './data/mosaico'
 import { parecidos } from './data/parecidos'
 import { fecha, riesgos } from './data/registro'
 
@@ -17,8 +16,6 @@ interface Empresa {
   id: string
   nombre: string
   texto: string
-  /** Posición de su logo en la imagen que los lleva todos. */
-  logo: string
   casos: Caso[]
 }
 
@@ -44,12 +41,8 @@ function crear<K extends keyof HTMLElementTagNameMap>(
 }
 const enlace = (href: string, ...hijos: Hijo[]) => crear('a', { href }, ...hijos)
 /** El logo es decorativo: el nombre va siempre al lado. */
-function pintarLogo({ logo }: Empresa) {
-  const hueco = crear('span', { className: 'logo-mia', ariaHidden: 'true' })
-  hueco.style.backgroundImage = `url(${rutaMosaico}?v=${import.meta.env.BRECHAS_BUILD})`
-  hueco.style.backgroundSize = columnas * 100 + '% auto'
-  hueco.style.backgroundPosition = logo
-  return hueco
+function pintarLogo() {
+  return crear('img', { src: '/entidad.svg', alt: '', width: 24, height: 24 })
 }
 const unir = new Intl.ListFormat('es', { type: 'conjunction' })
 
@@ -135,7 +128,7 @@ function pintar() {
   $('marcadas').replaceChildren(
     ...lista.map((empresa) => {
       const { id, nombre } = empresa
-      const quitar = crear('button', { type: 'button' }, pintarLogo(empresa), nombre)
+      const quitar = crear('button', { type: 'button' }, pintarLogo(), nombre)
       quitar.dataset.quitar = id
       quitar.ariaLabel = 'Quitar ' + nombre
       return crear('li', {}, quitar)
@@ -146,11 +139,11 @@ function pintar() {
     ...lista
       .flatMap((empresa) => empresa.casos.map((caso) => ({ empresa, caso })))
       .sort((a, b) => b.caso.fecha.localeCompare(a.caso.fecha))
-      .map(({ empresa, empresa: { id, nombre }, caso }) =>
+      .map(({ empresa: { id, nombre }, caso }) =>
         crear(
           'li',
           {},
-          pintarLogo(empresa),
+          pintarLogo(),
           crear(
             'div',
             { className: 'caso' },
@@ -171,7 +164,7 @@ function pintar() {
       ),
   )
   $('preguntas').replaceChildren(
-    ...lista.map((e) => crear('li', {}, enlace(`/empresa/${e.id}/#preguntar`, pintarLogo(e), e.nombre))),
+    ...lista.map((e) => crear('li', {}, enlace(`/empresa/${e.id}/#preguntar`, pintarLogo(), e.nombre))),
   )
 }
 
@@ -208,7 +201,7 @@ function buscar() {
   resultados.replaceChildren(
     ...lista.map((empresa) => {
       const { id, nombre } = empresa
-      const boton = crear('button', { type: 'button' }, pintarLogo(empresa), nombre)
+      const boton = crear('button', { type: 'button' }, pintarLogo(), nombre)
       boton.dataset.anadir = id
       boton.ariaLabel = 'Añadir ' + nombre
       return crear('li', {}, boton)
@@ -261,14 +254,13 @@ $('vaciar').addEventListener('click', () => {
 })
 
 async function cargar() {
-  const res = await fetch(`/datos/registro.json?v=${import.meta.env.BRECHAS_BUILD}`)
+  const res = await fetch(`/datos/indice.json?v=${import.meta.env.BRECHAS_BUILD}`)
   if (!res.ok) throw new Error('Registro no disponible')
   const { e, b }: RegistroCliente = await res.json()
-  const lista = e.map(([id, nombre], i): Empresa => ({
+  const lista = e.map(([id, nombre]): Empresa => ({
     id,
     nombre,
     texto: limpiar(nombre),
-    logo: posicion(i, e.length),
     casos: [],
   }))
   for (const [i, dia, riesgo, resumen, , , letras] of b)

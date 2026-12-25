@@ -1,3 +1,4 @@
+import { territorio } from './territorio.ts'
 import { fecha, riesgos, type Distintivos, type Resumen, type Riesgo } from './registro.ts'
 import { de, elegir, limites, porRiesgo } from './textos.ts'
 
@@ -13,6 +14,8 @@ export interface Filtros {
   /** Clave del sector, como «administracion». */
   sector?: string
   reiteradas?: boolean
+  categoria?: string
+  confirmacion?: string
   q?: string
   orden?: Orden
 }
@@ -36,7 +39,12 @@ const esSector = (valor?: string | null) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(va
 const riesgoDe = (valor?: string | null) => riesgos.find((r) => clave(r) === valor)
 const esAnio = (valor?: string | null) => /^20\d\d$/.test(valor ?? '')
 
-export function ruta(vista: Vista, { anio, riesgo, sector, reiteradas, q, orden }: Filtros = {}) {
+export const opcionesConfirmacion = [
+  ['exposicion-confirmada', 'Exposición confirmada'],
+  ['alcance-documentado', 'Alcance documentado'],
+] as const
+
+export function ruta(vista: Vista, { anio, riesgo, sector, reiteradas, categoria, confirmacion, q, orden }: Filtros = {}) {
   const partes = [
     vista,
     anio,
@@ -46,13 +54,19 @@ export function ruta(vista: Vista, { anio, riesgo, sector, reiteradas, q, orden 
   ]
   const query = new URLSearchParams()
   if (q) query.set('q', q)
+  if (categoria) query.set('categoria', categoria)
+  if (confirmacion) query.set('confirmacion', confirmacion)
   if (orden) query.set('orden', orden)
   return '/' + partes.filter(Boolean).join('/') + '/' + (query.size ? '?' + query : '')
 }
 
 /** Filtros de una URL. Devuelve null si el camino no existe. */
 export function leer(camino: string | undefined, query: URLSearchParams): Filtros | null {
+  const categoria = query.get('categoria')
+  const confirmacion = query.get('confirmacion')
   const filtros: Filtros = {
+    categoria: esSector(categoria) ? categoria! : undefined,
+    confirmacion: confirmacion && opcionesConfirmacion.some(([id]) => id === confirmacion) ? confirmacion : undefined,
     q: query.get('q')?.trim().slice(0, 100) || undefined,
     orden: ordenDe(query.get('orden')),
   }
@@ -108,7 +122,7 @@ export function cabecera(filtros: Filtros) {
       ? enlace('Riesgo', ' activo asc', 'mayor-riesgo', 'Riesgo, de menor a mayor. Cambiar orden')
       : enlace('Riesgo', ' activo', 'menor-riesgo', 'Riesgo, de mayor a menor. Cambiar orden')
   // El botón abre AyudaRiesgo.astro, que queda fuera de la lista porque el buscador la reescribe.
-  return `<div class="head grid">${columnaFecha}<span>Empresa</span><span class="data">Datos afectados</span><span class="col-riesgo">${riesgo}<button type="button" class="ayuda" popovertarget="ayuda-riesgo" aria-label="Qué significa el riesgo">?</button></span></div>`
+  return `<div class="head grid">${columnaFecha}<span>Empresa</span><span class="data">Datos afectados</span><span class="col-riesgo">${riesgo}</span></div>`
 }
 
 /** Los nombres de los sectores permiten escribirlos con sus tildes y mayúsculas. */
@@ -198,14 +212,14 @@ export function textosListado(vista: Vista, filtros: Filtros, sectores: string[]
     vista === 'brechas'
       ? cuantas(recuento.brechas, vista) + (entidades && ' en ' + entidades)
       : cuantas(recuento[vista], vista)
-  const inicio = `${titulo}: ${total} en España`
+  const inicio = `${titulo}: ${total} en ${territorio.pais}`
   const descripcion = elegir(
     limites.descripcion,
     `${inicio}, con ${vista === 'brechas' ? 'los datos afectados, la fecha y las fuentes de cada caso' : 'el número de casos y la fecha del último aviso de cada una'}.`,
     `${inicio}, con ${vista === 'brechas' ? 'los datos afectados y las fuentes' : 'el número de casos y el último aviso'}.`,
   )
-  const enEspana = titulo + ' en España'
+  const conPais = titulo + ' en ' + territorio.pais
   const pagina =
-    filtros.q || (filtros.anio && filtros.riesgo) || enEspana.length > limites.titulo ? titulo : enEspana
+    filtros.q || (filtros.anio && filtros.riesgo) || conPais.length > limites.titulo ? titulo : conPais
   return { titulo, pagina, total, descripcion }
 }

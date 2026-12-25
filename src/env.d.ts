@@ -37,6 +37,8 @@ declare module 'virtual:aepd-portada' {
 declare module 'virtual:registro-estatico' {
   export type BrechaEstatica = import('./data/registro').Brecha & {
     sector: string
+    categorias: string[]
+    confirmacion: string
     slug: string
     fechaMs: number
     /** Datos que la ficha da por expuestos o posiblemente expuestos. */
@@ -83,10 +85,18 @@ declare module 'virtual:registro-estatico' {
       revisar: 0 | 1,
       /** Letras de los datos expuestos, como «dneo». Ver cruzables en cruce.ts. */
       expuestos: string,
+      slug: string,
+      categorias: string[],
+      confirmacion: string,
     ][]
   }
   export const brechas: BrechaEstatica[]
   export const empresas: EmpresaEstatica[]
   export const origenes: Origen[]
   export const registroCliente: RegistroCliente
+}
+
+declare module 'virtual:registro-gt' {
+  const registro: import('../gt/proyeccion').RegistroPublico
+  export default registro
 }

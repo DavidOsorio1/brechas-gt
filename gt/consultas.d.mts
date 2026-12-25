@@ -1,3 +1,5 @@
+import type { RegistroPublico } from './proyeccion'
+
 interface Entrada {
   id: string
   entidad?: string
@@ -16,3 +18,12 @@ export const filtrosPublicos: readonly ['busqueda','anio','sector','clase','cate
 export function consultarBrechas<T extends Entrada>(registro: Registro<T>, filtros?: Filtros): T[]
 export function estadisticas(registro: Registro<Entrada> & { lote: { id: string; version: string; fechaCorte: string } }, filtros?: Filtros):
   { lote: string; version: string; fechaCorte: string; casos: number; entidades: number; desde: string | null; hasta: string | null }
+
+export function consultarTema(registro: RegistroPublico, id: string, fechaCorte?: string): {
+  tema: RegistroPublico['tema'][number]
+  instrumentos: RegistroPublico['instrumento']
+  hitos: RegistroPublico['hito']
+  componentes: RegistroPublico['componente']
+  evaluaciones: RegistroPublico['evaluacion']
+  indicadores: { iniciativas: number; primeraIniciativa: string | null; diasDesdeUltimaActuacion: number | null }
+} | undefined

@@ -1,27 +1,22 @@
 ---
+import registro from 'virtual:registro-gt'
 import Layout from '../components/Layout.astro'
 import '../styles/registro.css'
 import '../styles/portada.css'
 import '../styles/etiquetas-iconos.css'
-import Ayuda from '../components/Ayuda.astro'
-import AyudaRiesgo from '../components/AyudaRiesgo.astro'
 import Buscador from '../components/Buscador.astro'
-import Contexto from '../components/Contexto.astro'
 import Explorar from '../components/Explorar.astro'
 import Filas from '../components/Filas.astro'
-import Graves from '../components/Graves.astro'
 import Icon from '../components/Icon.astro'
 import Huella from '../components/Huella.astro'
-import Medios from '../components/Medios.astro'
 import * as datos from '../data/consultas'
 import { slug } from '../data/registro'
 
 export const prerender = false
 
-const [{ revision, ...recuento }, ultimas, graves, anios, sectores] = await Promise.all([
+const [{ revision, ...recuento }, ultimas, anios, sectores] = await Promise.all([
   datos.totales(),
   datos.ultimas(10),
-  datos.masGraves(),
   datos.anios(),
   datos.sectores(),
 ])
@@ -29,8 +24,8 @@ const { brechas, empresas, instituciones } = recuento
 ---
 
 <Layout
-  title="Registro de brechas de seguridad en España"
-  description={`Consulta ${brechas} brechas de seguridad y filtraciones de datos de ${empresas} empresas y ${instituciones} instituciones en España. Busca una entidad y mira qué se expuso.`}
+  title="Registro de brechas de seguridad en Guatemala"
+  description={`Consulta ${brechas} brechas de seguridad y filtraciones de datos de ${empresas} empresas y ${instituciones} instituciones en Guatemala. Busca una entidad y mira qué se expuso.`}
   items={ultimas.map((b) => '/brecha/' + slug(b) + '/')}
   {revision}
   transiciones
@@ -39,17 +34,16 @@ const { brechas, empresas, instituciones } = recuento
   <section class="intro">
     <Huella />
     <h1>
-      brechas.es{' '}
-      <span>Registro público de brechas de seguridad y&nbsp;exposición de datos personales en España</span>
+      Brechas Guatemala{' '}
+      <span>Registro público de brechas de seguridad y&nbsp;exposición de datos personales en Guatemala</span>
     </h1>
   </section>
-  <Graves brechas={graves} />
+  <p class="note">{registro.lote.prueba ? 'Muestra ficticia local. ' : 'Revisión local. '}{brechas} casos documentados en este lote.</p>
   <section aria-label="Últimas brechas" id="registro">
     <Buscador vista="brechas" {anios} {sectores} {recuento} />
     <div id="resultados">
-      <Filas brechas={ultimas} eager={0} />
+      {ultimas.length ? <Filas brechas={ultimas} eager={0} /> : <p>Aún no hay casos en este lote.</p>}
     </div>
-    <AyudaRiesgo />
     <a class="todas" href="/brechas/">
       Ver las {brechas} brechas <Icon name="arrow" size={17} />
     </a>
@@ -62,8 +56,5 @@ const { brechas, empresas, instituciones } = recuento
     </p>
   </section>
   <Explorar vista="brechas" />
-  <Ayuda />
-  <Contexto />
-  <Medios />
   <script src="../buscador-portada.ts"></script>
 </Layout>

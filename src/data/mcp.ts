@@ -5,7 +5,7 @@ import type { Riesgo } from './registro'
 const niveles = { low: 'Bajo', medium: 'Medio', high: 'Alto', very_high: 'Muy alto' } as const
 type Nivel = keyof typeof niveles
 const nombres = Object.keys(niveles) as Nivel[]
-const nivelInverso: Record<Riesgo, Nivel> = {
+const nivelInverso: Partial<Record<Riesgo, Nivel>> = {
   Bajo: 'low',
   Medio: 'medium',
   Alto: 'high',

@@ -3,28 +3,29 @@ import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { entradaLocal } from '../entorno.mjs'
 import { materializar } from '../registro.mjs'
-import { estadisticas } from '../consultas.mjs'
 import { indicePublico } from '../salidas.mjs'
 
 const { entrada, modo } = entradaLocal()
 const registro = materializar(entrada, modo)
-const carpeta = new URL('../../.gt-local/salida/' + registro.lote.version + '/', import.meta.url)
-const files = readdirSync(carpeta, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
+const worker = new URL('../../.cloudflare/output/v1/workers/default/', import.meta.url)
+const carpeta = new URL('assets/', worker)
+const files = readdirSync(worker, { recursive: true, withFileTypes: true }).filter((f) => f.isFile())
 const paths = files.map((f) => join(f.parentPath, f.name).replaceAll('\\','/'))
-const raw = files.map((f) => readFileSync(join(f.parentPath, f.name),'utf8')).join('\n')
+const publicos = paths.filter(p => p.includes('/assets/'))
+const raw = paths.filter(p => /\.(html|json|js|mjs|svg|xml|css)$/.test(p)).map(p => readFileSync(p, 'utf8')).join('\n')
 assert.doesNotMatch(raw, /MARCADOR-BORRADOR-PRIVADO|hist-h-|hist-f-|aviso@brechas\.es|challenges\.cloudflare\.com|\bIberdrola\b/)
-assert(!paths.some((p) => /\/(api|avisar|mcp|sanciones|plazos|proveedores|cve|datos\/brechas-aepd)(\/|\.)/.test(p)))
-const index = JSON.parse(readFileSync(new URL('datos/registro.json', carpeta), 'utf8'))
-assert.deepEqual(index, indicePublico(registro))
-assert.equal(paths.filter((p) => /\/brecha\/[^/]+\/index\.html$/.test(p)).length, registro.brecha.length)
-assert.equal(paths.filter((p) => /\/tarjetas\/[^/]+\.svg$/.test(p)).length, registro.brecha.length)
-assert.equal(paths.filter((p) => /\/entidad\/[^/]+\/index\.html$/.test(p)).length, registro.entidad.length)
+assert(!publicos.some(p => /\/(logos|medios|api|avisar|mcp|sanciones|plazos|proveedores|cve|datos\/brechas-aepd)(\/|\.)/.test(p)))
+const indice = JSON.parse(readFileSync(new URL('datos/registro.json', carpeta), 'utf8'))
+assert.deepEqual(indice, indicePublico(registro))
+const compacto = JSON.parse(readFileSync(new URL('datos/indice.json', carpeta), 'utf8'))
+assert.deepEqual(compacto.b.map((b) => b[7]).sort(), registro.brecha.map((b) => b.id).sort())
+assert.equal(publicos.filter(p => /\/brecha\/[^/]+\/index\.html$/.test(p)).length, registro.brecha.length)
+assert.equal(publicos.filter(p => /\/tarjetas\/[^/]+\.svg$/.test(p)).length, registro.brecha.length)
+assert.equal(publicos.filter(p => /\/empresa\/[^/]+\/index\.html$/.test(p)).length, registro.entidad.length)
 for (const caso of registro.brecha) {
   const html = readFileSync(new URL('brecha/' + caso.id + '/index.html', carpeta), 'utf8')
   assert(html.includes(registro.lote.version))
   assert(html.includes('Revisión ' + caso.revision))
-  assert(html.includes('/entidad/' + caso.entidad + '/'))
+  assert(html.includes('/empresa/' + caso.entidad + '/'))
 }
-const portada = readFileSync(new URL('index.html', carpeta), 'utf8')
-assert(portada.includes(estadisticas(registro).casos + ' casos documentados'))
-console.log(JSON.stringify({ lote: registro.lote.id, version: registro.lote.version, archivos: files.length, casos: registro.brecha.length }))
+console.log(JSON.stringify({ lote: registro.lote.id, version: registro.lote.version, archivos: publicos.length, casos: registro.brecha.length }))
