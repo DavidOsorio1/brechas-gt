@@ -13,7 +13,8 @@ for (const boton of document.querySelectorAll<HTMLButtonElement>('[data-copiar]'
       await navigator.clipboard.writeText(texto.textContent!)
       boton.textContent = 'Texto copiado'
     } catch {
-      texto.closest('details')!.open = true
+      const detalle = texto.closest('details')
+      if (detalle) detalle.open = true
       boton.textContent = 'Cópialo a mano'
     }
     espera = setTimeout(() => (boton.textContent = inicial), 2500)

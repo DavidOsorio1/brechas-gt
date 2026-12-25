@@ -38,12 +38,12 @@ const campos = {
   categoria: { nombre: texto },
   fuente: { titulo: texto, url: urlValida, emisor: texto, clase: opciones('primaria', 'periodistica', 'secundaria'), independencia: codigo, fechaPublicacion: fechaValida, verificada: booleano, localizador: texto },
   brecha: { titulo: texto, entidad: codigo, resumen: texto, exposicion: texto, nexo: texto, evidenciaExposicion: lista(codigo), evidenciaNexo: lista(codigo), fuentes: lista(codigo), categorias: lista(codigo), guias: lista(codigo), fechaIncidente: fechaValida, fechaDeteccion: fechaValida, fechaAviso: fechaValida, fechaPublicacion: fechaValida, confirmacion: opciones('alegada','exposicion-confirmada','alcance-documentado'), riesgo: opciones('bajo','medio','alto','muy-alto','sin-evaluar'), fundamentoRiesgo: texto, departamento: codigo, evidenciaTerritorial: lista(codigo), personas: entero, impacto: texto, consejo: texto },
-  guia: { titulo: texto, primeraAccion: texto, pasos: lista(texto), fuentes: lista(codigo), fechaVerificacion: fechaValida },
+  guia: { clase: opciones('primeros-auxilios'), titulo: texto, primeraAccion: texto, pasos: lista(texto), fuentes: lista(codigo), fechaVerificacion: fechaValida },
   respuesta: { brecha: codigo, resumen: texto, fuentes: lista(codigo), fechaPublicacion: fechaValida },
   rectificacion: { brecha: codigo, resumen: texto, revisionAfectada: entero, fechaPublicacion: fechaValida, fuentes: lista(codigo) },
-  tema: { jurisdiccion: codigo, titulo: texto, resumen: texto, importancia: texto, orientacion: texto },
-  instrumento: { jurisdiccion: codigo, temas: lista(codigo), clase: opciones('iniciativa','decreto','reglamento','resolucion','estrategia','precedente','tratado','otro'), numero: texto, titulo: texto, ponentes: lista(texto), comisiones: lista(texto), modifica: lista(codigo), sustituye: lista(codigo), suspende: lista(codigo), deriva: lista(codigo), reglamenta: lista(codigo), vigenciaPrevista: fechaValida, vigenciaEfectiva: fechaValida, fechaPrimeraIniciativa: fechaValida, fuentes: lista(codigo) },
-  hito: { jurisdiccion: codigo, instrumentos: lista(codigo), etapa: codigo, titulo: texto, resumen: texto, fecha: fechaValida, fechaPublicacion: fechaValida, fechaVerificacion: fechaValida, estado: codigo, certeza, fuentes: lista(codigo) },
+  tema: { panorama:texto, pendiente:texto, situacion:texto, notaEditorial:texto, jurisdiccion: codigo, titulo: texto, resumen: texto, importancia: texto, orientacion: texto },
+  instrumento: { rol: opciones('marco','antecedente','iniciativa','relacionado','diseno','investigacion','implementacion'), objeto:texto, estadoDocumentado:texto, fuentePrincipal:codigo, temasPresentacion:lista(codigo), jurisdiccion: codigo, temas: lista(codigo), clase: opciones('iniciativa','decreto','reglamento','resolucion','estrategia','precedente','tratado','otro'), numero: texto, titulo: texto, ponentes: lista(texto), comisiones: lista(texto), modifica: lista(codigo), sustituye: lista(codigo), suspende: lista(codigo), deriva: lista(codigo), reglamenta: lista(codigo), vigenciaPrevista: fechaValida, vigenciaEfectiva: fechaValida, fechaPrimeraIniciativa: fechaValida, fuentes: lista(codigo) },
+  hito: { actividadParlamentaria:booleano, jurisdiccion: codigo, instrumentos: lista(codigo), etapa: codigo, titulo: texto, resumen: texto, fecha: fechaValida, fechaPublicacion: fechaValida, fechaVerificacion: fechaValida, estado: codigo, certeza, fuentes: lista(codigo) },
   componente: { instrumento: codigo, titulo: texto, clase: opciones('institucion','direccion','centro','reglamento','mecanismo','obligacion','sancion','servicio'), fase: opciones('previsto','creado-juridicamente','constituido','sin-verificar'), resumen: texto, fuentes: lista(codigo) },
   evaluacion: { instrumento: codigo, componente: codigo, eje: opciones('juridico','operativo'), estado: codigo, desde: fechaValida, hasta: fechaValida, fechaVerificacion: fechaValida, certeza, resumen: texto, fuentes: lista(codigo) },
 }
@@ -64,7 +64,7 @@ const requiere = {
 const destinos = {
   jurisdiccion: 'jurisdiccion', entidad: 'entidad', sector: 'sector',
   categorias: 'categoria', guias: 'guia', brecha: 'brecha', temas: 'tema',
-  fuentes: 'fuente', evidenciaExposicion: 'fuente', evidenciaNexo: 'fuente', evidenciaTerritorial: 'fuente',
+  fuentes: 'fuente', fuentePrincipal: 'fuente', temasPresentacion: 'tema', evidenciaExposicion: 'fuente', evidenciaNexo: 'fuente', evidenciaTerritorial: 'fuente',
   instrumento: 'instrumento', instrumentos: 'instrumento', modifica: 'instrumento',
   sustituye: 'instrumento', suspende: 'instrumento', deriva: 'instrumento', reglamenta: 'instrumento', componente: 'componente',
 }

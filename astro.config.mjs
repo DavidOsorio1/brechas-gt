@@ -154,6 +154,10 @@ export default defineConfig({
     build: { assetsInlineLimit: 0, modulePreload: false },
     define: {
       'import.meta.env.BRECHAS_REVISION_LOCAL': JSON.stringify(Boolean(editorial)),
+      'import.meta.env.GT_API_LIMITE': JSON.stringify(Number(process.env.GT_API_LIMITE ?? 120)),
+      'import.meta.env.GT_MCP_LIMITE': JSON.stringify(Number(process.env.GT_MCP_LIMITE ?? 90)),
+      'import.meta.env.GT_API_LOCAL': JSON.stringify(registro.lote.prueba && process.env.GT_API_LOCAL === '1'),
+      'import.meta.env.GT_MCP_LOCAL': JSON.stringify(registro.lote.prueba && process.env.GT_MCP_LOCAL === '1'),
       'import.meta.env.BRECHAS_BUILD': JSON.stringify(Date.now().toString(36)),
       'import.meta.env.BRECHAS_TRANSICIONES_HASH': JSON.stringify(hash(codigoTransiciones)),
       'import.meta.env.BRECHAS_TEMA_HASH': JSON.stringify(hash(codigoTema)),

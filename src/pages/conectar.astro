@@ -1,0 +1,28 @@
+---
+import Layout from '../components/Layout.astro'
+import '../styles/articulo.css'
+import { habilitado } from '../data/acceso-gt'
+export const prerender = false
+const activo = habilitado('mcp')
+const url = new URL('/mcp',Astro.site!).href
+---
+<Layout title="Conectar tu IA" description="Consulta el registro desde un cliente compatible con MCP">
+  <article>
+    <h1>Conectar tu IA</h1>
+    <p>Un cliente compatible puede consultar las fichas, guías y fuentes del registro y explorar el historial normativo de Ausencias.</p>
+    <h2>Cómo funciona</h2>
+    <p>MCP le da al cliente herramientas para buscar y abrir fichas. La <a href="/desarrolladores/">API JSON</a> permite consultar los mismos datos desde un programa o un navegador.</p>
+    {activo ? <section>
+      <h2>Conexión de prueba</h2>
+      <p>El servidor local de ensayo utiliza transporte Streamable HTTP. El cliente debe ejecutarse en el mismo equipo.</p>
+      <p><code id="url-mcp">{url}</code> <button type="button" data-copiar="url-mcp" hidden>Copiar dirección</button></p>
+      <p>La prueba de conexión usa un cliente local del SDK de MCP. Ejecuta el verificador de P05B desde la carpeta del proyecto para listar herramientas y probar consultas.</p>
+    </section> : <p>La conexión permanece desactivada en este entorno.</p>}
+    <h2>Qué puedes preguntar</h2>
+    <ul><li>¿Qué casos documentados mencionan datos de identificación?</li><li>¿Qué actuaciones y fuentes constan para una iniciativa?</li></ul>
+    <h2>Alcance y privacidad</h2>
+    <p>Las respuestas cubren lo que está documentado y permiten abrir las fuentes. Una búsqueda vacía no descarta que haya ocurrido un incidente. Las guías de Primeros Auxilios disponibles aquí son ejemplos ficticios de integración.</p>
+    <p>Tu cliente puede enviar la pregunta al proveedor del asistente. Evita incluir documentos de identidad, teléfonos, contraseñas o información de un caso personal. Coteja las conclusiones con la fuente original.</p>
+  </article>
+</Layout>
+<script src="../ficha.ts"></script>

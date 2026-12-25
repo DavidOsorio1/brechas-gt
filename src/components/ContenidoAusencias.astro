@@ -15,7 +15,7 @@ interface Props {
 const { tema, instrumentos, hitos, componentes, evaluaciones, registro } = Astro.props
 const fuentes = new Map(registro.fuente.map(f => [f.id, f]))
 const relacion = (i: Instrumento): RelacionEditorial | undefined =>
-  registro.relaciones?.[i.id] ?? (i.clase === 'iniciativa' ? { rol: 'iniciativa' } : undefined)
+  registro.relaciones?.[i.id] ?? (i.rol ? { ...i, rol:i.rol, temas:i.temasPresentacion } : undefined) ?? (i.clase === 'iniciativa' ? { rol: 'iniciativa' } : undefined)
 const grupos = [
   { rol:'marco', titulo:'¿Qué tenemos actualmente?' },
   { rol:'iniciativa', titulo:'Iniciativas legislativas relacionadas' },

@@ -1,7 +1,9 @@
 import { jurisdiccionGt } from '../jurisdicciones.mjs'
 
 export function escenario(nombre = 'varios') {
-  if (!['vacio', 'uno', 'varios', 'ausencias', 'otra-jurisdiccion'].includes(nombre)) throw new Error('Escenario desconocido: ' + nombre)
+  if (!['vacio', 'uno', 'varios', 'ausencias', 'otra-jurisdiccion', 'p05b', 'p05b-corregido', 'p05b-retirado', 'p05b-vacio', 'p05b-uno'].includes(nombre)) throw new Error('Escenario desconocido: ' + nombre)
+  const demo = nombre.startsWith('p05b')
+  const p05b = demo && !['p05b-vacio','p05b-uno'].includes(nombre)
   const registros = []
   const incluir = (id, tipo, datos, extras = {}) => registros.push({ id, tipo, numero: 1, estado: 'aprobado', datos, ...extras })
   const otro = nombre === 'otra-jurisdiccion'
@@ -11,7 +13,7 @@ export function escenario(nombre = 'varios') {
     etapas: ['consulta-comunal','revision-especial'], estadosJuridicos: ['en-consulta','sin-verificar'],
     estadosOperativos: ['en-preparacion','sin-verificar'], departamentos: [],
   } : jurisdiccionGt())
-  if (['uno', 'varios'].includes(nombre)) {
+  if (['uno', 'varios', 'p05b-uno'].includes(nombre) || p05b) {
     incluir('prueba-comercio', 'sector', { nombre: 'Comercio' })
     incluir('prueba-administracion', 'sector', { nombre: 'Administración pública' })
     incluir('prueba-identificacion', 'categoria', { nombre: 'Identificación' })
@@ -29,12 +31,12 @@ export function escenario(nombre = 'varios') {
       departamento: 'guatemala', evidenciaTerritorial: ['prueba-fuente'], personas: null,
     }
     incluir('prueba-caso-1', 'brecha', { ...brecha, titulo: 'Primera brecha ficticia' }, { claveOrigen: 'prueba-incidente-a' })
-    if (nombre === 'varios') {
+    if (nombre === 'varios' || p05b) {
       incluir('prueba-caso-2', 'brecha', { ...brecha, titulo: 'Segundo incidente ficticio en la misma fecha' }, { claveOrigen: 'prueba-incidente-b' })
       incluir('prueba-caso-3', 'brecha', { ...brecha, titulo: 'Brecha ficticia de una institución', entidad: 'prueba-institucion', categorias: ['prueba-contacto'], guias: [], fechaIncidente: null, personas: 0, confirmacion: 'alcance-documentado' }, { claveOrigen: 'prueba-incidente-c' })
     }
   }
-  if (nombre === 'ausencias' || otro) {
+  if (nombre === 'ausencias' || otro || p05b) {
     incluir('prueba-norma-fuente', 'fuente', { titulo: 'Documento oficial simulado', emisor: 'Comisión ficticia', url: 'https://registro.invalid/norma', clase: 'primaria', independencia: 'prueba-comision', verificada: true })
     const fuentes = ['prueba-norma-fuente']
     incluir('prueba-tema', 'tema', { jurisdiccion, titulo: 'Tema normativo ficticio', resumen: 'Escenario para probar cronologías sin trámites reales.' })
@@ -53,9 +55,25 @@ export function escenario(nombre = 'varios') {
     incluir('prueba-eval-juridica','evaluacion',{ ...evalBase, eje:'juridico', estado: otro ? 'en-consulta':'suspension-reportada', certeza:'media-alta', desde:'2026-12-18', resumen:'Amparo reportado en el ejercicio.' })
     incluir('prueba-eval-operativa','evaluacion',{ ...evalBase, eje:'operativo', componente:'prueba-componente', estado:'sin-verificar', certeza:'sin-verificar', resumen:'Ausencia de evidencia de servicio.' })
   }
+  if (demo) {
+    incluir('prueba-aux-fuente', 'fuente', { titulo: 'Material ficticio para pruebas', emisor:'Equipo de pruebas',
+      url:'https://registro.invalid/auxilios', clase:'primaria', independencia:'prueba-emisor', verificada:true })
+    for (const id of ['codigo','pago','cuenta']) incluir(id, 'guia', { clase:'primeros-auxilios', titulo:'Guía ficticia: '+id,
+      primeraAccion:'Acción de prueba para '+id, pasos:['Ejemplo ficticio de integración.'], fuentes:['prueba-aux-fuente'], fechaVerificacion:'2026-12-24' })
+    if (p05b) {
+      const fuente = registros.find(r => r.id === 'prueba-fuente')
+      incluir('prueba-fuente-2','fuente',{ ...fuente.datos, titulo:'Segunda referencia simulada', url:'https://registro.invalid/segunda' })
+      const caso = registros.find(r => r.id === 'prueba-caso-1')
+      caso.datos.fuentes = [...caso.datos.fuentes,'prueba-fuente-2']
+      if (nombre !== 'p05b') {
+        registros.push({ ...caso, numero:2, estado:nombre === 'p05b-retirado' ? 'retirado':'rectificado',
+          datos:{ ...caso.datos, fechaPublicacion:'2026-12-05' } })
+      }
+    }
+  }
   incluir('prueba-borrador', 'guia', { titulo: 'MARCADOR-BORRADOR-PRIVADO', primeraAccion: 'Reservado.', pasos: [], fuentes: [], fechaVerificacion: '2026-12-24' }, { estado: 'borrador' })
   return { modo: 'gt-prueba', registros, lote: {
     id: 'prueba-' + nombre, fechaCorte: '2026-12-24',
-    seleccion: registros.filter((r) => r.estado === 'aprobado').map(({ id, numero }) => ({ id, numero })),
+    seleccion: [...new Map(registros.map(r => [r.id,r])).values()].filter((r) => ['aprobado','rectificado'].includes(r.estado)).map(({ id, numero }) => ({ id, numero })),
   } }
 }

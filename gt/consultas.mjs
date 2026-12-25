@@ -9,7 +9,10 @@ export function consultarBrechas(registro, filtros = {}) {
   const palabras = normalizar(filtros.busqueda ?? '').split(/\s+/).filter(Boolean)
   return registro.brecha.filter((b) => {
     const entidad = porId.get(b.entidad)
-    return (!filtros.anio || b.fechaPublicacion?.slice(0, 4) === filtros.anio) &&
+    return (!filtros.entidad || b.entidad === filtros.entidad) &&
+      (!filtros.desde || !!b.fechaPublicacion && b.fechaPublicacion >= filtros.desde) &&
+      (!filtros.hasta || !!b.fechaPublicacion && b.fechaPublicacion <= filtros.hasta) &&
+      (!filtros.anio || b.fechaPublicacion?.slice(0, 4) === filtros.anio) &&
       (!filtros.sector || entidad.sector === filtros.sector) &&
       (!filtros.clase || entidad.clase === filtros.clase) &&
       (!filtros.categoria || b.categorias.includes(filtros.categoria)) &&

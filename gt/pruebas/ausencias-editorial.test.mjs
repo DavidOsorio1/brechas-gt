@@ -1,3 +1,4 @@
+import { leerDepositoAusencias } from '../deposito-ausencias.mjs'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -7,12 +8,12 @@ test('proyecta solo borradores elegibles y sus fuentes verificadas', () => {
   const copia = {
     jurisdiccion: 'gt', fechaVerificacion: '2026-12-24',
     registros: [
-      { id: 'tema', tipo: 'tema', estado: 'borrador', datos: { titulo: 'Prueba', notas: 'Reservado' } },
-      { id: 'fuente', tipo: 'fuente', estado: 'borrador', datos: { verificada: true, url: 'https://registro.invalid/test' } },
-      { id: 'hist-4054', tipo: 'instrumento', estado: 'borrador', datos: { fuentes: ['fuente'] } },
-      { id: 'instrumento', tipo: 'instrumento', estado: 'borrador', datos: { fuentes: ['fuente'], temas: ['tema'] } },
-      { id: 'hito-1', tipo: 'hito', estado: 'borrador', datos: { certeza: 'alta', fuentes: ['fuente'], instrumentos: ['instrumento','hist-4054'] } },
-      { id: 'hito-2', tipo: 'hito', estado: 'borrador', datos: { certeza: 'sin-verificar', fuentes: ['fuente'], instrumentos: ['instrumento'] } },
+      { id: 'tema', tipo: 'tema', numero: 1, estado: 'borrador', datos: { titulo: 'Prueba', notas: 'Reservado' } },
+      { id: 'fuente', tipo: 'fuente', numero: 1, estado: 'borrador', datos: { verificada: true, url: 'https://registro.invalid/test' } },
+      { id: 'hist-4054', tipo: 'instrumento', numero: 1, estado: 'borrador', datos: { fuentes: ['fuente'] } },
+      { id: 'instrumento', tipo: 'instrumento', numero: 1, estado: 'borrador', datos: { fuentes: ['fuente'], temas: ['tema'] } },
+      { id: 'hito-1', tipo: 'hito', numero: 1, estado: 'borrador', datos: { certeza: 'alta', fuentes: ['fuente'], instrumentos: ['instrumento','hist-4054'] } },
+      { id: 'hito-2', tipo: 'hito', numero: 1, estado: 'borrador', datos: { certeza: 'sin-verificar', fuentes: ['fuente'], instrumentos: ['instrumento'] } },
     ],
   }
   const original = structuredClone(copia)
@@ -42,4 +43,18 @@ test('el catálogo ciudadano conserva los hitos y distingue los documentos con u
   assert.equal(registro.relaciones['hist-6464'].rol, 'iniciativa')
   assert.equal(registro.relaciones['hist-26-2026'].rol, 'diseno')
   assert(original.registros.every(r => r.estado === 'borrador'))
+})
+
+
+test('las revisiones de P05B alimentan la vista sin aprobar el depósito', () => {
+  const entrada = leerDepositoAusencias()
+  const { registro, informe } = vistaEditorial(entrada)
+  assert.equal(informe.hito.existen,85)
+  assert.equal(registro.hito.length,84)
+  const hito = registro.hito.find(h => h.id === 'hist-h-6103-segundo-debate')
+  assert.equal(hito.fecha,'2023-02-01')
+  assert.deepEqual(hito.fuentes,['hist-f-7'])
+  assert.equal(registro.hito.filter(h => h.fecha === '2023-02-01' && h.etapa === 'segundo-debate' && h.instrumentos.includes('hist-6103')).length,1)
+  assert.equal(registro.instrumento.find(i=>i.id === 'hist-57-2008').rol,'marco')
+  assert(entrada.registros.every(r=>r.estado === 'borrador'))
 })

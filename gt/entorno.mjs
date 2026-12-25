@@ -5,6 +5,7 @@ import { escenario } from './pruebas/escenarios.mjs'
 import { catalogar, materializarD1, preparar } from './registro.mjs'
 import { jurisdiccionGt } from './jurisdicciones.mjs'
 import { consultarTema } from './consultas.mjs'
+import { leerDepositoAusencias } from './deposito-ausencias.mjs'
 
 const desdePlugin = createRequire(import.meta.resolve('@cloudflare/vite-plugin'))
 const local = new URL('../.gt-local/', import.meta.url)
@@ -54,7 +55,7 @@ export async function cargarRegistroLocal() {
 }
 
 export async function cargarBorradores() {
-  const documento = JSON.parse(readFileSync(new URL('../../CONTROL/P04-datos/ausencias-borradores.json', import.meta.url), 'utf8'))
+  const documento = leerDepositoAusencias()
   if (documento.jurisdiccion !== 'gt' || !Array.isArray(documento.registros) ||
       documento.registros.some((r) => r.estado !== 'borrador')) throw new Error('El archivo privado solo puede contener borradores GT')
   const jurisdiccion = { id: 'gt', tipo: 'jurisdiccion', numero: 1, estado: 'borrador', datos: jurisdiccionGt() }
@@ -69,13 +70,13 @@ export async function cargarBorradores() {
   return conD1('gt-editorial-ausencias', async (db) => {
     await guardarPrivado(entrada, db)
     const resultado = await db.prepare('SELECT tipo, COUNT(*) AS total FROM registro GROUP BY tipo ORDER BY tipo').all()
-    const iniciativas = await db.prepare("SELECT COUNT(*) AS total FROM revision JOIN registro USING(id) WHERE tipo='instrumento' AND json_extract(datos,'$.clase')='iniciativa'").first()
+    const iniciativas = [...catalogo.recientes.values()].filter(r => r.tipo === 'instrumento' && r.datos.clase === 'iniciativa').length
     const clases = ['tema','instrumento','hito','componente','evaluacion']
-    const consulta = Object.fromEntries(clases.map((tipo) => [tipo, registros.filter((r) => r.tipo === tipo &&
+    const consulta = Object.fromEntries(clases.map((tipo) => [tipo, [...catalogo.recientes.values()].filter((r) => r.tipo === tipo &&
       r.id !== 'hist-4054' && r.datos.certeza !== 'sin-verificar').map((r) => ({ id: r.id, ...r.datos }))]))
     consulta.lote = { fechaCorte: documento.fechaVerificacion }
     const temas = consulta.tema.map(({ id, titulo }) => ({ titulo, ...consultarTema(consulta, id).indicadores }))
-    return { clases: resultado.results, iniciativas: iniciativas.total, temas }
+    return { clases: resultado.results, iniciativas, temas }
   }, { privado: true })
 }
 

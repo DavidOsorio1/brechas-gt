@@ -1,0 +1,32 @@
+---
+import Layout from '../components/Layout.astro'
+import '../styles/articulo.css'
+import { operaciones } from '../data/api-gt'
+import { habilitado, limites } from '../data/acceso-gt'
+import registro from 'virtual:registro-gt'
+import { fecha } from '../data/registro'
+export const prerender = false
+const activo = habilitado('api')
+---
+<Layout title="Datos y API" description="Contrato local de consulta de Brechas Guatemala">
+  <article>
+    <h1>Datos y API</h1>
+    <p>La API consulta las fichas, guías y documentos del registro. Última revisión del conjunto disponible: {fecha(registro.lote.fechaCorte)}.</p>
+    {activo ? <>
+      <p>Ensayo local con datos ficticios. <a href="/api/v1/openapi.json" download>Descargar OpenAPI</a> · <a href="/api/v1/casos?limite=5">Ver respuesta JSON de ejemplo</a>.</p>
+      <h2>Operaciones de lectura</h2>
+      <ul>{operaciones.map(op => <li><code>GET /api/v1/{op.ruta}</code> · {op.descripcion}
+        <br />Parámetros: {Object.keys(op.propiedades).join(', ')}.</li>)}</ul>
+      <form action="/api/v1/casos" method="get">
+        <label>Año <input name="anio" required pattern="[0-9]{4}" inputmode="numeric" value="2026" /></label>
+        <label>Resultados <input name="limite" type="number" min="1" max="20" value="5" /></label>
+        <button>Consultar casos</button>
+      </form>
+    </> : <p>El acceso de prueba está desactivado en este entorno.</p>}
+    <h2>Paginación y errores</h2>
+    <p>Las colecciones muestran cinco resultados por defecto y hasta veinte por página. La respuesta incluye el total y la página siguiente. Los casos se ordenan por fecha de publicación e identificador.</p>
+    <ul><li>400 para parámetros inválidos.</li><li>403 para orígenes no permitidos.</li><li>404 para recursos ausentes.</li><li>405 para métodos no admitidos.</li><li>429 cuando se alcanza el límite temporal.</li></ul>
+    <p>El ensayo admite hasta {limites.api} solicitudes por minuto para todo el servidor local. Los límites y las condiciones de reutilización públicas requieren aprobación.</p>
+    <p>Adaptación de Brechas.es con licencia MIT. <a href="/criterios/#creditos">Créditos</a>.</p>
+  </article>
+</Layout>

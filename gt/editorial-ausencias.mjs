@@ -1,16 +1,16 @@
-import { readFileSync } from 'node:fs'
+import { leerDepositoAusencias, revisionesRecientes } from './deposito-ausencias.mjs'
 
 const campos = {
-  tema: 'jurisdiccion titulo resumen importancia orientacion',
+  tema: 'jurisdiccion titulo resumen importancia orientacion panorama pendiente situacion notaEditorial',
   fuente: 'titulo url emisor fechaPublicacion localizador',
-  hito: 'jurisdiccion instrumentos etapa titulo resumen fecha fechaPublicacion fechaVerificacion estado certeza fuentes',
-  instrumento: 'jurisdiccion temas clase numero titulo fechaPrimeraIniciativa fuentes modifica sustituye suspende deriva reglamenta',
+  hito: 'actividadParlamentaria jurisdiccion instrumentos etapa titulo resumen fecha fechaPublicacion fechaVerificacion estado certeza fuentes',
+  instrumento: 'rol objeto estadoDocumentado fuentePrincipal temasPresentacion jurisdiccion temas clase numero titulo fechaPrimeraIniciativa fuentes modifica sustituye suspende deriva reglamenta',
   componente: 'instrumento clase fase titulo resumen fuentes',
   evaluacion: 'instrumento componente eje estado fechaVerificacion desde hasta certeza resumen fuentes',
 }
 
 export function vistaEditorial(documento, presentacion) {
-  const originales = documento.registros
+  const originales = revisionesRecientes(documento.registros)
   if (documento.jurisdiccion !== 'gt' || originales.some(r => r.estado !== 'borrador')) {
     throw new Error('Se esperaba el depósito de borradores GT')
   }
@@ -39,17 +39,7 @@ export function vistaEditorial(documento, presentacion) {
   const registro = Object.fromEntries(Object.entries(grupos).map(([tipo, filas]) => [tipo, filas.map(({ id, datos }) => {
     const vista = Object.fromEntries(campos[tipo].split(' ').filter(k => k in datos).map(k => [k, datos[k]]))
     if (vista.fuentes) vista.fuentes = vista.fuentes.filter(f => fuentes.has(f))
-    if (tipo === 'hito') {
-      vista.instrumentos = vista.instrumentos.filter(i => ids.has(i))
-      if (id === 'hist-h-datos-18-1') {
-        vista.actividadParlamentaria = true
-        vista.fechaPublicacion = '2026-07-16'
-        vista.titulo = 'La comisión continúa el estudio de la iniciativa 6464'
-      } else if (id === 'hist-h-datos-19-1') {
-        vista.fechaPublicacion = '2026-12-02'
-        vista.titulo = 'El Congreso publica una previsión sobre el dictamen'
-      }
-    }
+    if (tipo === 'hito') vista.instrumentos = vista.instrumentos.filter(i => ids.has(i))
     return { id, ...vista }
   })]))
   if (presentacion) {
@@ -81,9 +71,7 @@ export function integracionEditorial(origen) {
     hooks: {
       'astro:config:setup': ({ command, injectRoute }) => {
         if (command !== 'dev') throw new Error('La vista editorial solo está disponible en desarrollo')
-        const archivo = new URL('../../CONTROL/P04-datos/ausencias-borradores.json', import.meta.url)
-        const catalogo = new URL('../../CONTROL/P04-datos/ausencias-presentacion-r2.json', import.meta.url)
-        registro = vistaEditorial(JSON.parse(readFileSync(archivo, 'utf8')), JSON.parse(readFileSync(catalogo, 'utf8'))).registro
+        registro = vistaEditorial(leerDepositoAusencias()).registro
         injectRoute({ pattern: '/revision-editorial/ausencias/[...tema]', entrypoint: './src/editorial/Ausencias.astro', prerender: false })
       },
     },

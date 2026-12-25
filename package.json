@@ -40,6 +40,7 @@
   "devDependencies": {
     "@astrojs/check": "latest",
     "@cloudflare/workers-types": "latest",
+    "@modelcontextprotocol/sdk": "1.29.0",
     "@napi-rs/canvas": "1.2.1",
     "@types/bun": "^1.5.0",
     "@types/d3-scale": "^4.0.9",

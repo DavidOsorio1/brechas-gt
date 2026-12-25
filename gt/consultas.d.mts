@@ -12,7 +12,7 @@ interface Entrada {
 interface Entidad { id: string; nombre?: string; sector?: string; clase?: string }
 
 type Registro<T extends Entrada> = { brecha: T[]; entidad: Entidad[] }
-type Filtros = Partial<Record<typeof filtrosPublicos[number], string>>
+type Filtros = Partial<Record<typeof filtrosPublicos[number] | 'entidad' | 'desde' | 'hasta', string>>
 
 export const filtrosPublicos: readonly ['busqueda','anio','sector','clase','categoria','confirmacion']
 export function consultarBrechas<T extends Entrada>(registro: Registro<T>, filtros?: Filtros): T[]
