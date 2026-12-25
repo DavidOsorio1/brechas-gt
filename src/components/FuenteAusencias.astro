@@ -1,0 +1,8 @@
+---
+import Externo from './Externo.astro'
+import { fechaCiudadana } from '../data/ausencias'
+import type { RegistroPublico } from '../../gt/proyeccion'
+interface Props { fuente: RegistroPublico['fuente'][number] }
+const { fuente } = Astro.props
+---
+<Externo href={fuente.url}>{fuente.emisor ? fuente.emisor + ' · ' : ''}{fuente.titulo}</Externo>{fuente.fechaPublicacion && ' · ' + fechaCiudadana(fuente.fechaPublicacion)}{fuente.localizador && ' · ' + fuente.localizador}

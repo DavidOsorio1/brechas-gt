@@ -33,7 +33,7 @@ const lista = institucion ? 'instituciones' : 'empresas'
 const anio = casos[0]?.fecha.slice(0, 4)
 const entidades = new Set(casosSector.map((c) => c.empresa))
 const cercanos = casos.length ? cercanas(casosSector, casos[0], 5) : []
-const resumen = casos.length ? resumirHistorial(nombre, casos) : "No hay brechas documentadas en este lote."
+const resumen = casos.length ? resumirHistorial(nombre, casos) : "No hay brechas documentadas para esta entidad."
 let modificada = ''
 for (const c of casos) if (c.revision > modificada) modificada = c.revision
 ---

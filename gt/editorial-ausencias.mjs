@@ -9,7 +9,7 @@ const campos = {
   evaluacion: 'instrumento componente eje estado fechaVerificacion desde hasta certeza resumen fuentes',
 }
 
-export function vistaEditorial(documento) {
+export function vistaEditorial(documento, presentacion) {
   const originales = documento.registros
   if (documento.jurisdiccion !== 'gt' || originales.some(r => r.estado !== 'borrador')) {
     throw new Error('Se esperaba el depósito de borradores GT')
@@ -52,15 +52,22 @@ export function vistaEditorial(documento) {
     }
     return { id, ...vista }
   })]))
-  for (const tema of registro.tema) {
-    if (tema.id === 'hist-proteccion-datos') {
-      tema.panorama = 'P03 documenta garantías constitucionales y protecciones en el ámbito de la Ley de Acceso a la Información Pública.'
-      tema.pendiente = 'El diagnóstico revisa si existe un marco general y qué alcance tendrían las autoridades propuestas.'
-    } else if (tema.id === 'hist-ciberseguridad') {
-      tema.panorama = 'P03 documenta medidas parciales de respuesta a incidentes y de coordinación institucional.'
-      tema.pendiente = 'El diagnóstico separa el fundamento legal de la evidencia de operación y busca confirmar ambos.'
-      tema.notaEditorial = 'Decreto 26-2026. El depósito registra una suspensión provisional reportada. El auto primario y su alcance están pendientes de cotejo editorial y jurídico.'
+  if (presentacion) {
+    if (presentacion.jurisdiccion !== documento.jurisdiccion) throw new Error('Jurisdicción editorial incompatible')
+    for (const [tipo, cambios] of [
+      ['tema', presentacion.temas], ['fuente', presentacion.fuentes], ['hito', presentacion.textos],
+      ['componente', presentacion.textos], ['evaluacion', presentacion.textos],
+    ]) {
+      for (const fila of registro[tipo]) Object.assign(fila, cambios[fila.id])
     }
+    const fuentesVisibles = new Set(registro.fuente.map(f => f.id))
+    for (const hito of registro.hito) {
+      const enlaces = presentacion.vinculos?.[hito.id]
+      if (!enlaces) continue
+      if (enlaces.some(id => !fuentesVisibles.has(id))) throw new Error('Fuente de presentación no verificada')
+      hito.fuentes = enlaces
+    }
+    registro.relaciones = presentacion.relaciones
   }
   registro.lote = { id: 'revision-local', fechaCorte: documento.fechaVerificacion, prueba: false }
   return { registro, informe }
@@ -75,7 +82,8 @@ export function integracionEditorial(origen) {
       'astro:config:setup': ({ command, injectRoute }) => {
         if (command !== 'dev') throw new Error('La vista editorial solo está disponible en desarrollo')
         const archivo = new URL('../../CONTROL/P04-datos/ausencias-borradores.json', import.meta.url)
-        registro = vistaEditorial(JSON.parse(readFileSync(archivo, 'utf8'))).registro
+        const catalogo = new URL('../../CONTROL/P04-datos/ausencias-presentacion-r2.json', import.meta.url)
+        registro = vistaEditorial(JSON.parse(readFileSync(archivo, 'utf8')), JSON.parse(readFileSync(catalogo, 'utf8'))).registro
         injectRoute({ pattern: '/revision-editorial/ausencias/[...tema]', entrypoint: './src/editorial/Ausencias.astro', prerender: false })
       },
     },

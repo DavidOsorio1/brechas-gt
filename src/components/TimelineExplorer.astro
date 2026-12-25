@@ -1,5 +1,5 @@
 ---
-import Externo from './Externo.astro'
+import FuenteAusencias from './FuenteAusencias.astro'
 import type { RegistroPublico } from '../../gt/proyeccion'
 import { categoriaHito, categoriasHito, etiqueta, fechaCiudadana } from '../data/ausencias'
 
@@ -66,10 +66,10 @@ const ultimo = hitos.findLast(h => h.fecha && h.certeza !== 'sin-verificar' &&
               </summary>
               <div class="detalle-hito">
                 <p>{h.resumen}</p>
-                {h.estado && <p>Estado · {etiqueta(h.estado)}</p>}
+                {h.estado === 'suspension-reportada' && <p>Se reportó una suspensión provisional.</p>}
                 {h.fechaPublicacion && <p>Publicación institucional · {fechaCiudadana(h.fechaPublicacion)}</p>}
                 {h.fechaVerificacion && <p>Verificación · {fechaCiudadana(h.fechaVerificacion)}</p>}
-                <ul>{h.fuentes.flatMap(id => documentos.get(id) ?? []).map(f => <li><Externo href={f.url}>{f.titulo}</Externo></li>)}</ul>
+                <ul>{h.fuentes.flatMap(id => documentos.get(id) ?? []).map(f => <li><FuenteAusencias fuente={f} /></li>)}</ul>
               </div>
             </details>
           </li>)}

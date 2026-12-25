@@ -32,7 +32,14 @@ const etapas: Record<string, string> = {
   reglamento: 'Reglamentación', implementacion: 'Implementación', resolucion: 'Resolución',
   'vigencia-prevista': 'Vigencia prevista', 'debate-unico': 'Debate único',
 }
-export const etiqueta = (clave: string) => etapas[clave] ?? clave.replaceAll('-', ' ')
+const estados: Record<string, string> = {
+  'en-discusion': 'En discusión', 'implementacion-parcial': 'Implementación parcial',
+  'suspension-reportada': 'Suspensión provisional reportada', 'sin-verificar': 'Sin confirmar',
+  'creado-juridicamente': 'Creado jurídicamente', 'archivado-sin-efecto': 'Archivado sin entrar en vigor',
+  'aprobado-sin-vigencia': 'Aprobado con entrada en vigor pendiente', previsto: 'Previsto',
+  consulta: 'Seguimiento', otro: 'Anuncio', antecedente: 'Antecedente',
+}
+export const etiqueta = (clave: string) => etapas[clave] ?? estados[clave] ?? clave.replaceAll('-', ' ')
 
 export function actuales<T extends { eje: string; desde?: string; hasta?: string; fechaVerificacion?: string }>(
   filas: T[], corte: string,

@@ -112,6 +112,21 @@ export function activarExplorador(raiz: HTMLElement) {
 
   obtener('.explorador-temporal').hidden = false
   obtener('.orden-cronologia').hidden = false
+  const instrumento = form.elements.namedItem('instrumento') as HTMLSelectElement
+  const solicitado = new URLSearchParams(location.search).get('instrumento')
+  if (solicitado && [...instrumento.options].some(o => o.value === solicitado)) instrumento.value = solicitado
+  for (const enlace of document.querySelectorAll<HTMLAnchorElement>('[data-explorar-instrumento]')) {
+    enlace.addEventListener('click', evento => {
+      if (evento.ctrlKey || evento.metaKey || evento.shiftKey || evento.altKey) return
+      const id = enlace.dataset.explorarInstrumento
+      if (!id || ![...instrumento.options].some(o => o.value === id)) return
+      evento.preventDefault()
+      form.reset()
+      instrumento.value = id
+      filtrar()
+      obtener('#cronologia-detallada').scrollIntoView({block:'start'})
+    })
+  }
   form.addEventListener('change',filtrar)
   form.addEventListener('reset',() => queueMicrotask(filtrar))
   obtener('[data-restablecer]').addEventListener('click',() => { elegir(undefined,false); form.reset() })

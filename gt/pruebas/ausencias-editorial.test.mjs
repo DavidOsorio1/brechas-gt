@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { vistaEditorial } from '../editorial-ausencias.mjs'
@@ -21,4 +22,24 @@ test('proyecta solo borradores elegibles y sus fuentes verificadas', () => {
   assert.deepEqual(informe.instrumento.excluidos, ['hist-4054'])
   assert.doesNotMatch(JSON.stringify(registro), /Reservado|borrador|hist-4054/)
   assert.deepEqual(copia, original)
+})
+
+
+test('el catálogo ciudadano conserva los hitos y distingue los documentos con un mismo código', () => {
+  const leer = nombre => JSON.parse(readFileSync(new URL('../../../CONTROL/P04-datos/' + nombre, import.meta.url), 'utf8'))
+  const original = leer('ausencias-borradores.json')
+  const { registro, informe } = vistaEditorial(original, leer('ausencias-presentacion-r2.json'))
+  assert.equal(informe.hito.existen, 84)
+  assert.equal(registro.hito.length, 83)
+  assert.equal(registro.fuente.length, 47)
+  const fuentes = new Map(registro.fuente.map(f => [f.id,f]))
+  for (const f of fuentes.values()) assert.doesNotMatch(f.titulo, /\bF\d{2}\b/)
+  const urls = id => registro.hito.find(h => h.id === id).fuentes.map(f => fuentes.get(f).url)
+  assert.match(urls('hist-h-datos-16-1')[0], /ceb66-6464/)
+  assert.match(urls('hist-h-datos-18-1')[0], /16492/)
+  assert.match(urls('hist-h-datos-19-1')[0], /17632/)
+  assert.equal(registro.relaciones['hist-57-2008'].rol, 'marco')
+  assert.equal(registro.relaciones['hist-6464'].rol, 'iniciativa')
+  assert.equal(registro.relaciones['hist-26-2026'].rol, 'diseno')
+  assert(original.registros.every(r => r.estado === 'borrador'))
 })

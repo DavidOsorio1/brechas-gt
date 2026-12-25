@@ -5,13 +5,13 @@ import '../../styles/ayuda.css'
 import Icon from '../../components/Icon.astro'
 import registro from 'virtual:registro-gt'
 ---
-<Layout title="Guías de protección" description="Guías disponibles en el lote local y acceso a Primeros Auxilios Digitales">
+<Layout title="Guías de protección" description="Guías disponibles para el público y acceso a Primeros Auxilios Digitales">
   <article>
     <a class="back" href="/"><Icon name="back" /> Portada</a>
     <h1>Guías de protección</h1>
     {registro.guia.length ? <ul class="lista-guias">{registro.guia.map((g) =>
       <li><a href={'/guias/' + g.id + '/'}><strong>{g.titulo}</strong><Icon name="arrow" /></a></li>
-    )}</ul> : <p>Aún no hay guías en este lote.</p>}
+    )}</ul> : <p>Aún no hay guías disponibles.</p>}
     <h2 id="primeros-auxilios">Primeros Auxilios Digitales</h2>
     <p>La colección de RAGED está en revisión editorial.</p>
   </article>

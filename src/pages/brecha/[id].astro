@@ -45,7 +45,7 @@ const url = '/empresa/' + b.empresa + '/'
 
 <Layout title={tituloBrecha(b)} modified={b.revision} description={descripcionBrecha(b)}
   institucion={esInstitucion(b)} article={{ headline: b.titulo, company: nombre, url, sources: b.fuentes.map(([, href]) => href) }}>
-  <article>
+  <article data-version={registro.lote.version}>
     <a class="back" href="/brechas/"><Icon name="back" /> Todas las brechas</a>
     <div class="meta">
       <a href={url}><Logo id={b.empresa} size={30} /> {nombre}</a>
@@ -72,6 +72,6 @@ const url = '/empresa/' + b.empresa + '/'
     <ul>{b.fuentes.map(([titulo, href]) => <li><Externo {href}>{titulo}</Externo></li>)}</ul>
     <a class="history" href={url}>Ver historial ({count}) <Icon name="arrow" /></a>
     {delSector.length > 0 && <p><a href={ruta('brechas', { sector: claveSector(b.sector) })}>Más casos del sector</a></p>}
-    <p class="note">Revisión {caso.revision} · lote {registro.lote.version} · <a href="/criterios/#rectificacion">Rectificación y respuesta</a></p>
+    <p class="note">Revisión {caso.revision} · <a href="/criterios/#rectificacion">Rectificación y respuesta</a></p>
   </article>
 </Layout>

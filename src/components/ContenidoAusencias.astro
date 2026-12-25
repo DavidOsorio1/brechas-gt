@@ -1,0 +1,76 @@
+---
+import FuenteAusencias from './FuenteAusencias.astro'
+import { actuales, etiqueta, fechaCiudadana } from '../data/ausencias'
+import type { RegistroPublico, RelacionEditorial } from '../../gt/proyeccion'
+
+type Instrumento = RegistroPublico['instrumento'][number]
+interface Props {
+  tema: RegistroPublico['tema'][number]
+  instrumentos: Instrumento[]
+  hitos: RegistroPublico['hito']
+  componentes: RegistroPublico['componente']
+  evaluaciones: RegistroPublico['evaluacion']
+  registro: RegistroPublico
+}
+const { tema, instrumentos, hitos, componentes, evaluaciones, registro } = Astro.props
+const fuentes = new Map(registro.fuente.map(f => [f.id, f]))
+const relacion = (i: Instrumento): RelacionEditorial | undefined =>
+  registro.relaciones?.[i.id] ?? (i.clase === 'iniciativa' ? { rol: 'iniciativa' } : undefined)
+const grupos = [
+  { rol:'marco', titulo:'¿Qué tenemos actualmente?' },
+  { rol:'iniciativa', titulo:'Iniciativas legislativas relacionadas' },
+  { rol:'relacionado', titulo:'Otros procesos relacionados' },
+  { rol:'diseno', titulo:'Diseño institucional previsto' },
+  { rol:'implementacion', titulo:'¿Qué falta por implementar?' },
+] as const
+const enGrupo = (rol: RelacionEditorial['rol']) => instrumentos.filter(i => {
+  const r = relacion(i)
+  return r?.rol === rol && (!r.temas || r.temas.includes(tema.id))
+})
+const docs = (ids: string[] = []) => ids.flatMap(id => fuentes.get(id) ?? [])
+const fasesLegislativas = new Set(['recepcion','pleno','remision','dictamen','registro-dictamen','primer-debate',
+  'segundo-debate','tercer-debate','retroceso','aprobacion','archivo','consulta'])
+---
+{grupos.map(({rol,titulo}) => {
+  const filas = enGrupo(rol)
+  if (!filas.length && (rol !== 'marco' || !tema.panorama)) return
+  return <section>
+    <h2>{titulo}</h2>
+    {rol === 'marco' && tema.panorama && <p>{tema.panorama}</p>}
+    {filas.map(i => {
+      const r = relacion(i)!
+      const evidencia = actuales(evaluaciones.filter(e => e.instrumento === i.id && !e.componente),registro.lote.fechaCorte)
+      const mecanismos = componentes.filter(c => c.instrumento === i.id)
+      const hitosInstrumento = hitos.filter(h => h.instrumentos.includes(i.id))
+      const tramite = hitosInstrumento.findLast(h => h.certeza !== 'sin-verificar' && fasesLegislativas.has(h.etapa))
+      const principal = r.fuentePrincipal ? docs([r.fuentePrincipal]) : docs(i.fuentes)
+      return <details class="seguimiento-ausencias">
+        <summary>{i.numero ? i.numero + ' · ' : ''}{r.titulo ?? i.titulo}</summary>
+        <div class="detalle-hito">
+          {r.objeto && <p>{r.objeto}</p>}
+          {rol === 'iniciativa' && <p>
+            {i.fechaPrimeraIniciativa && <>Presentación · {fechaCiudadana(i.fechaPrimeraIniciativa)}<br /></>}
+            {r.estadoDocumentado ? <>{r.estadoDocumentado}<br /></> : tramite && <>Último trámite documentado · {tramite.actividadParlamentaria ? 'Estudio en comisión' : etiqueta(tramite.etapa)} · {fechaCiudadana(tramite.fecha)}<br /></>}
+            {evidencia.map(e => <span>{e.resumen}<br /></span>)}
+          </p>}
+          {!!mecanismos.length && <>
+            <h3>{rol === 'iniciativa' ? '¿Qué propone crear?' : rol === 'diseno' ? 'Mecanismos previstos en el texto' : 'Mecanismos vinculados'}</h3>
+            <ul>{mecanismos.map(c => {
+              const estados = actuales(evaluaciones.filter(e => e.componente === c.id),registro.lote.fechaCorte)
+              return <li>
+                <strong>{c.titulo}</strong>{c.resumen && <> · {c.resumen}</>}
+                {(rol === 'marco' || rol === 'implementacion' || rol === 'relacionado') && <>
+                  <br />Fundamento jurídico · {etiqueta(c.fase)}<br />Operación · {etiqueta(estados.find(e => e.eje === 'operativo')?.estado ?? 'sin-verificar')}
+                </>}
+                {docs(c.fuentes).map(f => <div><FuenteAusencias fuente={f} /></div>)}
+              </li>
+            })}</ul>
+          </>}
+          {principal.length > 0 && <ul>{principal.map(f => <li><FuenteAusencias fuente={f} /></li>)}</ul>}
+          {hitosInstrumento.length > 0 && <a href={'?instrumento=' + encodeURIComponent(i.id) + '#cronologia-detallada'} data-explorar-instrumento={i.id}>Explorar sus acontecimientos</a>}
+        </div>
+      </details>
+    })}
+    {rol === 'marco' && tema.pendiente && <section><h2>¿Qué hace falta?</h2><p>{tema.pendiente}</p></section>}
+  </section>
+})}

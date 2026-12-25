@@ -14,13 +14,13 @@ const barras: [string, number][] = [...porAnio].map(([anio, casos]) => [anio, ca
 <Layout title="Estadísticas del registro" description="Casos y entidades documentados por RAGED">
   <div class="cifras estadisticas">
     <h1>El registro de Guatemala en cifras</h1>
-    <p class="entradilla">Estas cifras describen los casos documentados en este lote.</p>
+    <p class="entradilla">Estas cifras describen los casos documentados en el registro.</p>
     <dl>
       <dt>Casos</dt><dd>{cifras.casos}</dd>
       <dt>Entidades con casos</dt><dd>{cifras.entidades}</dd>
       <dt>Período de publicación</dt><dd>{cifras.desde ? cifras.desde + ' a ' + cifras.hasta : 'Sin fechas conocidas'}</dd>
     </dl>
     {barras.length > 0 && <section><h2>Casos por año de publicación</h2><Barras datos={barras} total={cifras.casos} /></section>}
-    <div class="descargas"><a href="/datos/registro.json" download><Icon name="down" size={16} /> JSON del lote</a></div>
+    <div class="descargas"><a href="/datos/registro.json" download><Icon name="down" size={16} /> Descargar datos del registro (JSON)</a></div>
   </div>
 </Layout>
