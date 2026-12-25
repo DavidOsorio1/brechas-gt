@@ -1,0 +1,84 @@
+---
+import Externo from './Externo.astro'
+import type { RegistroPublico } from '../../gt/proyeccion'
+import { categoriaHito, categoriasHito, etiqueta, fechaCiudadana } from '../data/ausencias'
+
+interface Props {
+  hitos: RegistroPublico['hito']
+  instrumentos: RegistroPublico['instrumento']
+  fuentes: RegistroPublico['fuente']
+}
+const { hitos, instrumentos, fuentes } = Astro.props
+const porId = new Map(instrumentos.map(i => [i.id, i]))
+const documentos = new Map(fuentes.map(f => [f.id, f]))
+const anios = [...new Set(hitos.map(h => h.fecha?.slice(0,4) ?? 'sin-fecha'))].reverse()
+const etapas = [...new Set(hitos.map(h => h.etapa))]
+const ultimo = hitos.findLast(h => h.fecha && h.certeza !== 'sin-verificar' &&
+  (h.actividadParlamentaria || !['vigencia-prevista','otro','consulta'].includes(h.etapa)))
+---
+<div class="timeline-explorer" data-ultimo={ultimo?.id}>
+  <section class="explorador-temporal" hidden aria-labelledby="explorar-cronologia">
+    <div class="encabezado-explorador">
+      <div><h2 id="explorar-cronologia">Explorar la historia</h2><p>Selecciona un punto para leer el acontecimiento.</p></div>
+      <details class="filtro-cronologia">
+        <summary>Filtrar cronología</summary>
+        <form>
+          <label>Año <select name="anio"><option value="">Todos</option>{anios.map(a => <option value={a}>{a === 'sin-fecha' ? 'Sin fecha' : a}</option>)}</select></label>
+          <label>Instrumento <select name="instrumento"><option value="">Todos</option>{instrumentos.map(i => <option value={i.id}>{i.numero ? i.numero + ' · ' : ''}{i.titulo}</option>)}</select></label>
+          <label>Etapa <select name="etapa"><option value="">Todas</option>{etapas.map(e => <option value={e}>{etiqueta(e)}</option>)}</select></label>
+          <button type="reset">Restablecer</button>
+        </form>
+      </details>
+    </div>
+    <div class="grafico-temporal"><svg role="group" aria-label="Eje temporal de acontecimientos"></svg></div>
+    <p class="nota-eje">Las marcas anchas indican que solo se conoce el mes o el año. El número en un punto indica un grupo.</p>
+    <ul class="leyenda-temporal" aria-label="Tipos de acontecimientos">
+      {categoriasHito.map((nombre,i) => <li class={'evento-' + i}>{nombre}</li>)}
+    </ul>
+    <div class="controles-temporales">
+      <button type="button" data-anterior>Anterior</button>
+      <button type="button" data-siguiente>Siguiente</button>
+      <button type="button" data-restablecer>Vista completa</button>
+      <a href="#cronologia-detallada">Ir a la cronología</a>
+    </div>
+    <p class="resultado-ausencias" role="status"></p>
+    {ultimo && <p class="nota-eje">Último acontecimiento identificado · <a href={'#' + ultimo.id}>{fechaCiudadana(ultimo.fecha)} · {ultimo.titulo}</a></p>}
+    <div class="seleccion-temporal" aria-live="polite"></div>
+  </section>
+  <section aria-labelledby="cronologia-detallada">
+    <div class="encabezado-explorador"><h2 id="cronologia-detallada">Cronología detallada</h2>
+      <label class="orden-cronologia" hidden>Orden <select><option value="desc">Más recientes primero</option><option value="asc">Más antiguos primero</option></select></label>
+    </div>
+    {!hitos.length && <p>Todavía no hay acontecimientos disponibles.</p>}
+    <div class="grupos-cronologia">
+      {anios.map(anio => <section class="grupo-cronologia" data-grupo={anio}>
+        <h3>{anio === 'sin-fecha' ? 'Fecha sin documentar' : anio}</h3>
+        <ol class="cronologia-ausencias">
+          {hitos.filter(h => (h.fecha?.slice(0,4) ?? 'sin-fecha') === anio).reverse().map(h => <li
+            id={h.id} data-anio={anio} data-fecha={h.fecha ?? ''} data-etapa={h.etapa}
+            data-categoria={categoriaHito(h.etapa)} class={'evento-' + categoriaHito(h.etapa)}
+            data-instrumentos={h.instrumentos.join(' ')}>
+            <details>
+              <summary>
+                <span class="fecha-hito">{fechaCiudadana(h.fecha)}</span>
+                <span class="etapa-hito">{h.actividadParlamentaria ? 'Estudio en comisión' : etiqueta(h.etapa)}{h.instrumentos.map(id => porId.get(id)?.numero).filter(Boolean).map(numero => ' · ' + numero).join('')}</span>
+                <strong>{h.titulo}</strong>
+              </summary>
+              <div class="detalle-hito">
+                <p>{h.resumen}</p>
+                {h.estado && <p>Estado · {etiqueta(h.estado)}</p>}
+                {h.fechaPublicacion && <p>Publicación institucional · {fechaCiudadana(h.fechaPublicacion)}</p>}
+                {h.fechaVerificacion && <p>Verificación · {fechaCiudadana(h.fechaVerificacion)}</p>}
+                <ul>{h.fuentes.flatMap(id => documentos.get(id) ?? []).map(f => <li><Externo href={f.url}>{f.titulo}</Externo></li>)}</ul>
+              </div>
+            </details>
+          </li>)}
+        </ol>
+      </section>)}
+    </div>
+  </section>
+</div>
+<script>
+  import { activarExplorador } from '../timeline-explorer'
+  for (const raiz of document.querySelectorAll<HTMLElement>('.timeline-explorer')) activarExplorador(raiz)
+</script>

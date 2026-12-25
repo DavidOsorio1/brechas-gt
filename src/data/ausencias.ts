@@ -40,3 +40,40 @@ export function actuales<T extends { eje: string; desde?: string; hasta?: string
   return filas.filter(f => (!f.desde || f.desde <= corte) && (!f.hasta || f.hasta >= corte))
     .sort((a, b) => (b.fechaVerificacion ?? '').localeCompare(a.fechaVerificacion ?? ''))
 }
+
+const tramites = new Set(['recepcion','pleno','remision','dictamen','registro-dictamen','primer-debate',
+  'segundo-debate','tercer-debate','urgencia','debate-unico','aprobacion-articulos','redaccion-final',
+  'aprobacion','objeciones','envio-ejecutivo','retroceso','archivo'])
+
+export function fechasDocumentadas(hitos: RegistroPublico['hito'], corte: string) {
+  const verificados = hitos.filter(h => h.certeza !== 'sin-verificar')
+  const ultimo = (fechas: (string | undefined)[]) => fechas
+    .filter((f): f is string => !!f && f <= corte).sort().at(-1)
+  const formal = ultimo(verificados.filter(h => tramites.has(h.etapa)).map(h => h.fecha))
+  const actividad = ultimo(verificados.filter(h => tramites.has(h.etapa) || h.actividadParlamentaria).map(h => h.fecha))
+  // Fechas civiles de Guatemala. UTC se usa solo como aritmética de días de calendario.
+  const dias = (desde?: string) => desde?.length === 10 && corte.length === 10
+    ? (Date.parse(corte) - Date.parse(desde)) / 86_400_000 : undefined
+  return {
+    formal, actividad, diasFormal: dias(formal), diasActividad: dias(actividad),
+    publicacion: ultimo(verificados.map(h => h.fechaPublicacion ?? (h.etapa === 'publicacion' ? h.fecha : undefined))),
+  }
+}
+
+export function fechaCiudadana(valor?: string) {
+  if (!valor) return 'Fecha sin documentar'
+  if (valor.length === 4) return valor
+  return new Intl.DateTimeFormat('es-GT', { timeZone:'UTC', month:'long', year:'numeric',
+    ...(valor.length === 10 ? { day: 'numeric' as const } : {}) }).format(new Date(valor.length === 7 ? valor + '-01' : valor))
+}
+
+export const categoriasHito = ['Presentación','Dictamen','Debate y lecturas','Aprobación','Modificación','Suspensión o retroceso','Antecedentes']
+export function categoriaHito(etapa: string) {
+  if (['recepcion','pleno','remision'].includes(etapa)) return 0
+  if (etapa.includes('dictamen')) return 1
+  if (etapa.includes('debate') || etapa === 'urgencia' || etapa === 'consulta') return 2
+  if (['aprobacion','aprobacion-articulos','redaccion-final','sancion','publicacion'].includes(etapa)) return 3
+  if (['reforma','sustitucion','reglamento','implementacion'].includes(etapa)) return 4
+  if (['suspension','retroceso','objeciones','veto','derogacion'].includes(etapa)) return 5
+  return 6
+}

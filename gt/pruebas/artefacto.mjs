@@ -13,7 +13,7 @@ const files = readdirSync(worker, { recursive: true, withFileTypes: true }).filt
 const paths = files.map((f) => join(f.parentPath, f.name).replaceAll('\\','/'))
 const publicos = paths.filter(p => p.includes('/assets/'))
 const raw = paths.filter(p => /\.(html|json|js|mjs|svg|xml|css)$/.test(p)).map(p => readFileSync(p, 'utf8')).join('\n')
-assert.doesNotMatch(raw, /MARCADOR-BORRADOR-PRIVADO|hist-proteccion-datos|hist-ciberseguridad|suspensión provisional reportada|hist-h-|hist-f-|aviso@brechas\.es|challenges\.cloudflare\.com|\bIberdrola\b/)
+assert.doesNotMatch(raw, /data-modo-local|brechas-vista-local|MARCADOR-BORRADOR-PRIVADO|hist-proteccion-datos|hist-ciberseguridad|suspensión provisional reportada|hist-h-|hist-f-|aviso@brechas\.es|challenges\.cloudflare\.com|\bIberdrola\b/)
 assert(!publicos.some(p => /\/(revision-editorial|logos|medios|api|avisar|mcp|sanciones|plazos|proveedores|cve|datos\/brechas-aepd)(\/|\.)/.test(p)))
 const indice = JSON.parse(readFileSync(new URL('datos/registro.json', carpeta), 'utf8'))
 assert.deepEqual(indice, indicePublico(registro))

@@ -10,7 +10,7 @@ export interface RegistroPublico {
   rectificacion: { brecha: string; resumen: string }[]
   tema: { id: string; titulo: string; resumen: string; importancia?: string; orientacion?: string; panorama?: string; pendiente?: string; notaEditorial?: string }[]
   instrumento: { id: string; temas: string[]; titulo: string; clase: string; numero?: string; fechaPrimeraIniciativa?: string; fuentes?: string[] }[]
-  hito: { id: string; titulo: string; resumen: string; fecha?: string; certeza: string; etapa: string; estado?: string; fechaVerificacion?: string; instrumentos: string[]; fuentes: string[] }[]
+  hito: { id: string; titulo: string; resumen: string; fecha?: string; certeza: string; etapa: string; actividadParlamentaria?: boolean; fechaPublicacion?: string; estado?: string; fechaVerificacion?: string; instrumentos: string[]; fuentes: string[] }[]
   componente: { id: string; instrumento: string; titulo: string; fase: string; resumen?: string; fuentes?: string[] }[]
   evaluacion: { id: string; instrumento: string; eje: 'juridico' | 'operativo'; componente?: string; fechaVerificacion?: string; desde?: string; hasta?: string; estado: string; resumen: string; fuentes: string[] }[]
 }

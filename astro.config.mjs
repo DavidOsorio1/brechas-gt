@@ -153,6 +153,7 @@ export default defineConfig({
     server: { strictPort: true },
     build: { assetsInlineLimit: 0, modulePreload: false },
     define: {
+      'import.meta.env.BRECHAS_REVISION_LOCAL': JSON.stringify(Boolean(editorial)),
       'import.meta.env.BRECHAS_BUILD': JSON.stringify(Date.now().toString(36)),
       'import.meta.env.BRECHAS_TRANSICIONES_HASH': JSON.stringify(hash(codigoTransiciones)),
       'import.meta.env.BRECHAS_TEMA_HASH': JSON.stringify(hash(codigoTema)),

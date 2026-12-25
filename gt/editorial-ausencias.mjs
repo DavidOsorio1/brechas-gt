@@ -39,7 +39,17 @@ export function vistaEditorial(documento) {
   const registro = Object.fromEntries(Object.entries(grupos).map(([tipo, filas]) => [tipo, filas.map(({ id, datos }) => {
     const vista = Object.fromEntries(campos[tipo].split(' ').filter(k => k in datos).map(k => [k, datos[k]]))
     if (vista.fuentes) vista.fuentes = vista.fuentes.filter(f => fuentes.has(f))
-    if (tipo === 'hito') vista.instrumentos = vista.instrumentos.filter(i => ids.has(i))
+    if (tipo === 'hito') {
+      vista.instrumentos = vista.instrumentos.filter(i => ids.has(i))
+      if (id === 'hist-h-datos-18-1') {
+        vista.actividadParlamentaria = true
+        vista.fechaPublicacion = '2026-07-16'
+        vista.titulo = 'La comisión continúa el estudio de la iniciativa 6464'
+      } else if (id === 'hist-h-datos-19-1') {
+        vista.fechaPublicacion = '2026-12-02'
+        vista.titulo = 'El Congreso publica una previsión sobre el dictamen'
+      }
+    }
     return { id, ...vista }
   })]))
   for (const tema of registro.tema) {

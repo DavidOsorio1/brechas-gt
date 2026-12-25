@@ -830,6 +830,17 @@ article .meta img {
 .firma-raged img { max-width: 100%; height: auto; }
 .firma-raged .firma-oscura { display: none; }
 [data-tema='oscuro'] .firma-raged .firma-clara { display: none; }
-[data-tema='oscuro'] .firma-raged .firma-oscura { display: block; padding: .3rem; background: #0b1733; }
+[data-tema='oscuro'] .firma-raged .firma-oscura { display: block;  }
 .marca-gt-portada { display: block; margin-block-end: .85rem; }
 :focus-visible { outline: 2px solid light-dark(#2164a0, #91cdfa); outline-offset: 3px; }
+
+.modo-local { display: grid; gap: .3rem; color: var(--muted); font-size: .78rem; margin-block: 0 .85rem; }
+.modo-local select { background: var(--alza); color: var(--ink); border: 1px solid var(--borde); border-radius: .35rem; padding: .3rem; font: inherit; }
+.cierre-pie { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: start; gap: 1rem 2rem; border-block-start: 1px solid var(--line); padding-block-start: 1rem; }
+.cierre-pie .hermanos { border: 0; padding: 0; margin: 0; }
+.cierre-pie .credito { margin: .65rem 0 0; padding: 0; border: 0; }
+.cierre-pie .firma-raged { align-items: flex-end; text-align: right; flex: 0 0 auto; }
+@media (max-width: 700px) {
+  .cierre-pie { flex-direction: column; }
+  .cierre-pie .firma-raged { align-items: flex-start; text-align: left; }
+}

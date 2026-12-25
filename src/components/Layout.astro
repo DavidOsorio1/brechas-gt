@@ -215,7 +215,7 @@ const secciones: [string, [string, string, SvgIconName?][]][] = [
   ],
 ]
 // Las fichas y los listados filtrados marcan su sección.
-const seccion = path.replace(/^\/(brecha|empresa)\//, '/$1s/')
+const seccion = path.replace(/^\/revision-editorial(?=\/ausencias\/)/, "").replace(/^\/(brecha|empresa)\//, '/$1s/')
 const actual = (href: string) =>
   path === href ? 'page' : href.startsWith('/') && seccion.startsWith(href) ? 'true' : undefined
 ---
@@ -303,6 +303,9 @@ const actual = (href: string) =>
         >
           <Icon name="cerrar" size={22} />
         </button>
+        {import.meta.env.BRECHAS_REVISION_LOCAL && <label class="modo-local">Vista de revisión
+          <select data-modo-local><option value="publica">Pública</option><option value="editorial">Editorial</option></select>
+        </label>}
         <nav aria-label="Principal">
           {secciones.map(([titulo, enlaces], i) => (
             <>
@@ -364,18 +367,20 @@ const actual = (href: string) =>
             </div>
           ))}
         </nav>
-        <div class="hermanos"><h2>Registros en otros países</h2><ul>
+        <div class="cierre-pie"><div class="hermanos"><h2>Registros en otros países</h2><ul>
           <li><Externo href="https://brechas.es/">España</Externo></li>
           <li><Externo href="https://brechasar.com/">Argentina</Externo></li>
           <li><Externo href="https://brechasmexico.com/">México</Externo></li>
           <li><Externo href="https://brechasuy.com/">Uruguay</Externo></li>
-        </ul></div>
+        </ul>
+        <p class="credito">Proyecto original de <a href="https://brechas.es/">Miguel Ángel Durán (midudev)</a>. Código distribuido bajo licencia MIT. <a href="/criterios/#creditos">Créditos</a>.</p>
+        </div>
         <a class="firma-raged" href="https://ragedgt.org/">
-          <span>Una iniciativa de RAGED</span>
+          <span>Impulsado en Guatemala por</span>
           <img class="firma-clara" src="/RAGEDLOGOHORIZONTAL.svg" width="185" height="27" alt="" loading="lazy" />
           <img class="firma-oscura" src="/RAGEDLOGONEGATIVO.svg" width="164" height="29" alt="" loading="lazy" />
         </a>
-        <p class="credito">Proyecto editorial de RAGED. Código base de Miguel Ángel Durán bajo licencia MIT. <a href="/criterios/#creditos">Créditos</a>.</p>
+        </div>
       </div>
     </footer>
     {schema && (
@@ -386,5 +391,39 @@ const actual = (href: string) =>
       />
     )}
 
+    {import.meta.env.BRECHAS_REVISION_LOCAL && <script is:inline>
+      (() => {
+        const prefijo = '/revision-editorial'
+        const esAusencias = ruta => /^\/ausencias(?:\/|$)/.test(ruta)
+        const clave = 'brechas-vista-local'
+        const selector = document.querySelector('[data-modo-local]')
+        if (!selector) return
+        let memoria = 'publica'
+        const leer = () => { try { return sessionStorage.getItem(clave) || memoria } catch { return memoria } }
+        const guardar = valor => { memoria = valor; try { sessionStorage.setItem(clave, valor) } catch {} }
+        const publica = ruta => ruta.startsWith(prefijo + '/') ? ruta.slice(prefijo.length) : ruta
+        function aplicar() {
+          const ruta = location.pathname
+          if (esAusencias(publica(ruta))) guardar(ruta.startsWith(prefijo) ? 'editorial' : 'publica')
+          selector.value = leer()
+          for (const enlace of document.querySelectorAll('a[href^="/"]')) {
+            const url = new URL(enlace.href)
+            const rutaPublica = publica(url.pathname)
+            if (!esAusencias(rutaPublica)) continue
+            url.pathname = (selector.value === 'editorial' ? prefijo : '') + rutaPublica
+            enlace.href = url.pathname + url.search + url.hash
+          }
+        }
+        selector.addEventListener('change', () => {
+          guardar(selector.value)
+          const ruta = publica(location.pathname)
+          if (esAusencias(ruta)) location.assign((selector.value === 'editorial' ? prefijo : '') + ruta + location.search + location.hash)
+          else aplicar()
+        })
+        aplicar()
+        addEventListener('pageshow', aplicar)
+        addEventListener('popstate', aplicar)
+      })()
+    </script>}
   </body>
 </html>
