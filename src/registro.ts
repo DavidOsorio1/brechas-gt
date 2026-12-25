@@ -26,6 +26,7 @@ const usar = (accion: (m: Motor) => unknown, sinMotor = enServidor) =>
 let espera: ReturnType<typeof setTimeout>
 
 const borrar = () => {
+  clearTimeout(espera)
   buscar.value = ''
   usar((m) => m.actualizar(true))
   buscar.focus()
@@ -48,6 +49,7 @@ buscar.addEventListener('input', () => {
 panel.addEventListener('change', () => usar((m) => m.actualizar()))
 campo('borrar').addEventListener('click', borrar)
 campo<HTMLButtonElement>('limpiar').addEventListener('click', () => {
+  clearTimeout(espera)
   for (const f of filtrosSelect) f.value = ''
   reiteradas.checked = false
   usar((m) => m.actualizar())

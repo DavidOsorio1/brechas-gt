@@ -84,6 +84,7 @@ test('en el móvil, al volver atrás con el cajón abierto las fichas marcan el 
     // Y la ficha del año vuelve a filtrar.
     anio.click()
     await hasta(() => location.pathname === `/brechas/${anio.dataset.valor}/`)
+    await comoElServidor()
   } finally {
     $('#cerrar-filtros').click()
     happyDOM.setViewport({ width: innerWidth, height: innerHeight })
