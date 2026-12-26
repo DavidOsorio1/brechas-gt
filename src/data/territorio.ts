@@ -7,3 +7,12 @@ export const territorio = {
   moneda: 'GTQ',
   operador: 'Rojo y Azul Global, Educación y Desarrollo (RAGED)',
 } as const
+
+// Direcciones previstas para producción.
+const origenProduccion = 'https://brechasgt.com'
+const rutaMcp = '/mcp'
+export const direcciones = {
+  origenProduccion,
+  rutaMcp,
+  mcpProduccion: new URL(rutaMcp, origenProduccion).href,
+} as const

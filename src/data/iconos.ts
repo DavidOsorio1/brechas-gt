@@ -30,6 +30,9 @@ export const icons = {
   luna: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z',
   instalar: 'M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15',
   codigo: 'M8 7l-5 5 5 5M16 7l5 5-5 5',
+  asistente:
+    'M5.5 4.5h13a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2H11.5L7.5 20.5V17h-2a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2Z',
+  rss: 'M5 4.5A14.5 14.5 0 0 1 19.5 19M5 10.5a8.5 8.5 0 0 1 8.5 8.5',
 } as const
 
 export type SvgIconName = keyof typeof icons
@@ -47,6 +50,9 @@ export const acentos: Partial<Record<SvgIconName, string>> = {
   escudo: 'M8.4 11.8l2.6 2.6 4.6-5',
   sobre: 'M3.8 7.2 12 13l8.2-5.8',
   codigo: 'M13.8 5l-3.6 14',
+  asistente:
+    'M12 7.3c.4 2.2 1.2 3 3.4 3.4-2.2.4-3 1.2-3.4 3.4-.4-2.2-1.2-3-3.4-3.4 2.2-.4 3-1.2 3.4-3.4Z',
+  rss: 'M6.4 16.2a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8Z',
 }
 export type CssIconName = 'arrow' | 'back' | 'down' | 'up' | 'chart' | 'chevron' | 'close'
 export type IconName = SvgIconName | CssIconName

@@ -17,6 +17,7 @@ const registroGtPlugin = {
 }
 import { defineConfig, passthroughImageService } from 'astro/config'
 import cloudflare from '@astrojs/cloudflare'
+import { direcciones } from './src/data/territorio.ts'
 import { codigoTema } from './src/data/tema.ts'
 import { codigoTransiciones } from './src/data/transiciones.ts'
 import { normalizar } from './src/data/busqueda.ts'
@@ -154,6 +155,8 @@ export default defineConfig({
     build: { assetsInlineLimit: 0, modulePreload: false },
     define: {
       'import.meta.env.BRECHAS_REVISION_LOCAL': JSON.stringify(Boolean(editorial)),
+      // Reservado para la revisión de publicación. La compuerta de acceso sigue siendo local.
+      'import.meta.env.GT_MCP_PUBLICO': JSON.stringify({ direccion: direcciones.mcpProduccion, validado: false }),
       'import.meta.env.GT_API_LIMITE': JSON.stringify(Number(process.env.GT_API_LIMITE ?? 120)),
       'import.meta.env.GT_MCP_LIMITE': JSON.stringify(Number(process.env.GT_MCP_LIMITE ?? 90)),
       'import.meta.env.GT_API_LOCAL': JSON.stringify(registro.lote.prueba && process.env.GT_API_LOCAL === '1'),

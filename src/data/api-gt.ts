@@ -22,7 +22,6 @@ export const operaciones = [
   { ruta:'casos/{id}', nombre:'abrir_caso', descripcion:'Consulta un caso por su identificador estable, con fuentes.', propiedades:{id} },
   { ruta:'entidades/{id}', nombre:'ver_entidad', descripcion:'Consulta el perfil y el historial paginado de una entidad.', propiedades:{id,...paginacion} },
   { ruta:'guias/{id}', nombre:'consultar_guia', descripcion:'Consulta una guía y sus fuentes.', propiedades:{id} },
-  { ruta:'primeros-auxilios/{id}', nombre:'consultar_primeros_auxilios', descripcion:'Consulta una guía del contrato de Primeros Auxilios. En ensayo usa ejemplos ficticios.', propiedades:{id} },
   { ruta:'ausencias', nombre:'consultar_ausencias', descripcion:'Consulta temas, instrumentos y acontecimientos documentados de Ausencias.', propiedades:{id,...paginacion} },
   { ruta:'normativas/{id}/historial', nombre:'ver_historial_normativo', descripcion:'Consulta acontecimientos y fechas documentadas de un instrumento.', propiedades:{id,hito:id,...paginacion} },
   { ruta:'normativas/{id}/implementacion', nombre:'ver_avances_institucionales', descripcion:'Distingue el diseño, el estado jurídico y la operación documentada.', propiedades:{id,...paginacion} },
@@ -101,11 +100,9 @@ export function consultar(op: Operacion, entrada: Record<string,Campo>, base: UR
       const entidad = buscar(registro.entidad,String(id))
       return envoltura({entidad,url:new URL('/empresa/'+entidad.id+'/',base).href,casos:paginar(consultarBrechas(registro,{entidad:entidad.id}),ficha)})
     }
-    case 'consultar_guia':
-    case 'consultar_primeros_auxilios': {
-      const aux = op.nombre === 'consultar_primeros_auxilios'
-      const guia = buscar(registro.guia.filter(g => (g.clase === 'primeros-auxilios') === aux),String(id))
-      return envoltura({...conFuentes(guia),url:aux ? null : new URL('/guias/'+guia.id+'/',base).href})
+    case 'consultar_guia': {
+      const guia = buscar(registro.guia,String(id))
+      return envoltura({...conFuentes(guia),url:new URL('/guias/'+guia.id+'/',base).href})
     }
     case 'consultar_ausencias': {
       if (!id) return envoltura(paginar(registro.tema))

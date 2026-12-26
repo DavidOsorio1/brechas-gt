@@ -51,7 +51,9 @@ export async function conD1(nombre, operar, opciones = {}) {
 
 export async function cargarRegistroLocal() {
   const { modo, entrada, nombre } = entradaLocal()
-  return conD1(modo + '-' + nombre, (db) => materializarD1(entrada, modo, db))
+  // Los escenarios P05B-R1 retiran los ejemplos de auxilios sin reescribir los almacenes de P05B.
+  const escenarioId = modo === 'gt-prueba' && nombre.startsWith('p05b') ? nombre + '-r1' : nombre
+  return conD1(modo + '-' + escenarioId, (db) => materializarD1(entrada, modo, db))
 }
 
 export async function cargarBorradores() {

@@ -16,7 +16,7 @@ export interface RegistroPublico {
   sector: { id: string; nombre: string }[]
   categoria: { id: string; nombre: string }[]
   fuente: { id: string; titulo: string; url: string; emisor?: string; fechaPublicacion?: string; localizador?: string }[]
-  guia: { clase?: 'primeros-auxilios'; id: string; titulo: string; primeraAccion: string; pasos: string[]; fuentes: string[]; fechaVerificacion: string }[]
+  guia: { id: string; titulo: string; primeraAccion: string; pasos: string[]; fuentes: string[]; fechaVerificacion: string }[]
   respuesta: { brecha: string; resumen: string; fuentes?: string[] }[]
   rectificacion: { brecha: string; resumen: string; fuentes?: string[] }[]
   tema: { id: string; titulo: string; resumen: string; importancia?: string; orientacion?: string; situacion?: string; panorama?: string; pendiente?: string; notaEditorial?: string }[]

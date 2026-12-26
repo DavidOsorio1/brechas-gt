@@ -216,7 +216,7 @@ const camposPublicos = {
   entidad: 'nombre clase sector descripcion', sector: 'nombre', categoria: 'nombre',
   fuente: 'titulo url fechaPublicacion emisor localizador',
   brecha: 'titulo entidad resumen exposicion nexo fuentes categorias guias fechaIncidente fechaDeteccion fechaAviso fechaPublicacion confirmacion personas impacto consejo',
-  guia: 'clase titulo primeraAccion pasos fuentes fechaVerificacion', respuesta: 'brecha resumen fuentes fechaPublicacion',
+  guia: 'titulo primeraAccion pasos fuentes fechaVerificacion', respuesta: 'brecha resumen fuentes fechaPublicacion',
   rectificacion: 'brecha resumen revisionAfectada fechaPublicacion fuentes',
   tema: 'jurisdiccion titulo resumen importancia orientacion panorama pendiente situacion',
   instrumento: 'rol objeto estadoDocumentado fuentePrincipal temasPresentacion jurisdiccion temas clase numero titulo ponentes comisiones modifica sustituye suspende deriva reglamenta vigenciaPrevista vigenciaEfectiva fuentes fechaPrimeraIniciativa',

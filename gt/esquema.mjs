@@ -38,7 +38,7 @@ const campos = {
   categoria: { nombre: texto },
   fuente: { titulo: texto, url: urlValida, emisor: texto, clase: opciones('primaria', 'periodistica', 'secundaria'), independencia: codigo, fechaPublicacion: fechaValida, verificada: booleano, localizador: texto },
   brecha: { titulo: texto, entidad: codigo, resumen: texto, exposicion: texto, nexo: texto, evidenciaExposicion: lista(codigo), evidenciaNexo: lista(codigo), fuentes: lista(codigo), categorias: lista(codigo), guias: lista(codigo), fechaIncidente: fechaValida, fechaDeteccion: fechaValida, fechaAviso: fechaValida, fechaPublicacion: fechaValida, confirmacion: opciones('alegada','exposicion-confirmada','alcance-documentado'), riesgo: opciones('bajo','medio','alto','muy-alto','sin-evaluar'), fundamentoRiesgo: texto, departamento: codigo, evidenciaTerritorial: lista(codigo), personas: entero, impacto: texto, consejo: texto },
-  guia: { clase: opciones('primeros-auxilios'), titulo: texto, primeraAccion: texto, pasos: lista(texto), fuentes: lista(codigo), fechaVerificacion: fechaValida },
+  guia: { titulo: texto, primeraAccion: texto, pasos: lista(texto), fuentes: lista(codigo), fechaVerificacion: fechaValida },
   respuesta: { brecha: codigo, resumen: texto, fuentes: lista(codigo), fechaPublicacion: fechaValida },
   rectificacion: { brecha: codigo, resumen: texto, revisionAfectada: entero, fechaPublicacion: fechaValida, fuentes: lista(codigo) },
   tema: { panorama:texto, pendiente:texto, situacion:texto, notaEditorial:texto, jurisdiccion: codigo, titulo: texto, resumen: texto, importancia: texto, orientacion: texto },

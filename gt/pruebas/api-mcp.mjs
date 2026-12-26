@@ -18,7 +18,7 @@ if (['sin-api','sin-mcp','apagados'].includes(escenario)) {
     const cliente = new Client({ name:'revision-interruptores', version:'1.0.0' })
     try {
       await cliente.connect(new StreamableHTTPClientTransport(new URL('/mcp',base)))
-      assert.equal((await cliente.listTools()).tools.length,8)
+      assert.equal((await cliente.listTools()).tools.length,7)
       const r = await cliente.callTool({name:'buscar_casos',arguments:{}})
       assert.equal(r.structuredContent.datos.paginacion.total,3)
     } finally { await cliente.close() }
@@ -38,7 +38,7 @@ const cliente = new Client({ name:'revision-raged-local', version:'1.0.0' })
 try {
   await cliente.connect(new StreamableHTTPClientTransport(new URL('/mcp', base)))
   const { tools } = await cliente.listTools()
-  assert.equal(tools.length,8)
+  assert.equal(tools.length,7)
   assert(tools.every(t => t.annotations?.readOnlyHint))
   const descubrimiento = await ver('/mcp',200,{
     method:'POST',
@@ -74,10 +74,10 @@ try {
   await api('casos',403,{headers:{Origin:'https://example.invalid'}})
   await api('casos/prueba-borrador',404)
   await api('normativas/hist-6103/historial',404)
-  await api('primeros-auxilios/inexistente',404)
+  await api('primeros-auxilios/codigo',404)
   assert((await cliente.callTool({name:'buscar_casos',arguments:{limite:50}})).isError)
   assert((await cliente.callTool({name:'ver_historial_normativo',arguments:{id:'hist-6103'}})).isError)
-  for (const id of ['codigo','pago','cuenta']) await consulta('primeros-auxilios/'+id,'consultar_primeros_auxilios',{id})
+  assert(!tools.some(t => t.name === 'consultar_primeros_auxilios'))
   if (escenario === 'vacio') assert.equal(lista.paginacion.total,0)
   else if (escenario === 'uno') assert.equal(lista.paginacion.total,1)
   else {
@@ -114,7 +114,7 @@ try {
   assert.equal(rss.includes('/brecha/prueba-caso-1/'),!['p05b-retirado','vacio'].includes(escenario))
   const doc = await api('openapi.json')
   assert.equal(doc.openapi,'3.1.0')
-  assert.equal(Object.keys(doc.paths).length,8)
+  assert.equal(Object.keys(doc.paths).length,7)
   await ver('/conectar/')
   await ver('/desarrolladores/')
   console.log(JSON.stringify({escenario,cliente:cliente.getServerVersion(),herramientas:tools.map(t=>t.name),resultado:'correcto'}))

@@ -56,10 +56,6 @@ export function escenario(nombre = 'varios') {
     incluir('prueba-eval-operativa','evaluacion',{ ...evalBase, eje:'operativo', componente:'prueba-componente', estado:'sin-verificar', certeza:'sin-verificar', resumen:'Ausencia de evidencia de servicio.' })
   }
   if (demo) {
-    incluir('prueba-aux-fuente', 'fuente', { titulo: 'Material ficticio para pruebas', emisor:'Equipo de pruebas',
-      url:'https://registro.invalid/auxilios', clase:'primaria', independencia:'prueba-emisor', verificada:true })
-    for (const id of ['codigo','pago','cuenta']) incluir(id, 'guia', { clase:'primeros-auxilios', titulo:'Guía ficticia: '+id,
-      primeraAccion:'Acción de prueba para '+id, pasos:['Ejemplo ficticio de integración.'], fuentes:['prueba-aux-fuente'], fechaVerificacion:'2026-12-24' })
     if (p05b) {
       const fuente = registros.find(r => r.id === 'prueba-fuente')
       incluir('prueba-fuente-2','fuente',{ ...fuente.datos, titulo:'Segunda referencia simulada', url:'https://registro.invalid/segunda' })
