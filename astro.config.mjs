@@ -1,14 +1,33 @@
 import { createHash } from 'node:crypto'
+import { existsSync, readdirSync } from 'node:fs'
 import { integracionEditorial } from './gt/editorial-ausencias.mjs'
-import { cargarRegistroLocal } from './gt/entorno.mjs'
+import { cargarRegistroLocal, cargarRevisionIntegrada } from './gt/entorno.mjs'
 import { registroPresentacion } from './gt/presentacion.mjs'
+import { publicacionCloudflare } from './gt/cloudflare.ts'
 
-const registro = await cargarRegistroLocal()
-const origen = new URL(process.env.GT_ORIGEN_LOCAL ?? 'http://127.0.0.1:4324')
-if (origen.protocol !== 'http:' || origen.hostname !== '127.0.0.1' || origen.href !== origen.origin + '/') {
+const publicacion = publicacionCloudflare()
+const origenLocal = new URL(process.env.GT_ORIGEN_LOCAL ?? 'http://127.0.0.1:4324')
+const origen = publicacion?.origen ?? origenLocal
+const integrada = process.env.REGISTRO === 'gt-revision'
+if (integrada && (!process.argv.includes('dev') || origen.protocol !== 'http:' ||
+    origen.hostname !== '127.0.0.1' || process.env.GT_LOTE || process.env.GT_ESCENARIO || process.env.GT_VISTA_EDITORIAL)) {
+  throw new Error('La revisión integrada requiere desarrollo en loopback sin lote, muestra ni panel.')
+}
+const registro = integrada ? cargarRevisionIntegrada() : await cargarRegistroLocal()
+const serviciosLocales = registro.lote.prueba || integrada
+// Vite sirve estas imágenes en desarrollo. Una compilación pública no las importa.
+const carpetaLogosRevision = new URL('./src/logos-revision/', import.meta.url)
+const logosRevision = integrada && existsSync(carpetaLogosRevision)
+  ? readdirSync(carpetaLogosRevision)
+      .filter(archivo => /^[a-z0-9-]+[.]png$/.test(archivo))
+      .map(archivo => archivo.slice(0, -4))
+  : []
+if (origenLocal.protocol !== 'http:' || origenLocal.hostname !== '127.0.0.1' || origenLocal.href !== origenLocal.origin + '/') {
   throw new Error('GT requiere una URL HTTP de loopback')
 }
 const editorial = process.env.GT_VISTA_EDITORIAL === '1' ? integracionEditorial(origen) : undefined
+const avisosDemo = serviciosLocales && process.env.GT_AVISOS_DEMO === '1' &&
+  process.argv.includes('dev') && Boolean(process.env.GT_AVISOS_PUBLICA && process.env.GT_AVISOS_OPERADOR)
 const leerRegistro = () => registroPresentacion(registro)
 const registroGtPlugin = {
   name: 'registro-gt',
@@ -136,7 +155,7 @@ function sinModulePreloadPlugin() {
 
 export default defineConfig({
   site: origen.origin,
-  server: { host: '127.0.0.1', port: Number(origen.port) },
+  server: { host: '127.0.0.1', port: Number(origenLocal.port) },
   publicDir: './publico-gt',
   outDir: './.gt-local/salida/' + registro.lote.version,
   // No usamos astro:assets en runtime: evita empaquetar el endpoint /_image y ~43 KB muertos en el Worker.
@@ -147,20 +166,47 @@ export default defineConfig({
   },
   session: false,
   devToolbar: { enabled: false },
-  integrations: editorial ? [editorial.integracion] : [],
+  integrations: [
+    ...(editorial ? [editorial.integracion] : []),
+    ...(integrada ? [{
+      name: 'seleccion-editorial-local',
+      hooks: {
+        'astro:config:setup': ({ addWatchFile }) =>
+          addWatchFile(new URL('../CONTROL/P04-datos/revision-casos.json', import.meta.url)),
+      },
+    }] : []),
+    ...(avisosDemo ? [{
+      name: 'avisos-locales',
+      hooks: {
+        'astro:config:setup': ({ injectRoute }) => {
+          injectRoute({ pattern:'/avisar', entrypoint:'./src/avisos-local/avisar.astro', prerender:false })
+          injectRoute({ pattern:'/avisar/ejemplos', entrypoint:'./src/avisos-local/avisar/ejemplos.astro', prerender:false })
+          injectRoute({ pattern:'/api/aviso', entrypoint:'./src/avisos-local/api/aviso.ts', prerender:false })
+          injectRoute({ pattern:'/api/casos-aviso', entrypoint:'./src/avisos-local/api/casos-aviso.ts', prerender:false })
+        },
+      },
+    }] : []),
+  ],
   build: { inlineStylesheets: 'never' },
   vite: {
     plugins: [registroGtPlugin, registroEstaticoPlugin(), sinModulePreloadPlugin(), ...(editorial ? [editorial.plugin] : [])],
-    server: { strictPort: true },
+    server: { strictPort: true, watch: { ignored: ['**/.gt-local/**'] } },
     build: { assetsInlineLimit: 0, modulePreload: false },
     define: {
+      'import.meta.env.GT_REVISION_INTEGRADA': JSON.stringify(integrada),
+      'import.meta.env.GT_CLOUDFLARE': JSON.stringify(Boolean(publicacion)),
+      'import.meta.env.GT_WORKERS_DEV': JSON.stringify(publicacion?.workersDev ?? false),
+      'import.meta.env.GT_LOGOS_REVISION': JSON.stringify(logosRevision),
       'import.meta.env.BRECHAS_REVISION_LOCAL': JSON.stringify(Boolean(editorial)),
+      'import.meta.env.GT_AVISOS_DEMO': JSON.stringify(avisosDemo),
+      'import.meta.env.GT_AVISOS_PUBLICA': JSON.stringify(avisosDemo ? JSON.parse(process.env.GT_AVISOS_PUBLICA) : null),
+      'import.meta.env.GT_AVISOS_OPERADOR': JSON.stringify(avisosDemo ? process.env.GT_AVISOS_OPERADOR : ''),
       // Reservado para la revisión de publicación. La compuerta de acceso sigue siendo local.
       'import.meta.env.GT_MCP_PUBLICO': JSON.stringify({ direccion: direcciones.mcpProduccion, validado: false }),
       'import.meta.env.GT_API_LIMITE': JSON.stringify(Number(process.env.GT_API_LIMITE ?? 120)),
       'import.meta.env.GT_MCP_LIMITE': JSON.stringify(Number(process.env.GT_MCP_LIMITE ?? 90)),
-      'import.meta.env.GT_API_LOCAL': JSON.stringify(registro.lote.prueba && process.env.GT_API_LOCAL === '1'),
-      'import.meta.env.GT_MCP_LOCAL': JSON.stringify(registro.lote.prueba && process.env.GT_MCP_LOCAL === '1'),
+      'import.meta.env.GT_API_LOCAL': JSON.stringify(serviciosLocales && process.env.GT_API_LOCAL === '1'),
+      'import.meta.env.GT_MCP_LOCAL': JSON.stringify(serviciosLocales && process.env.GT_MCP_LOCAL === '1'),
       'import.meta.env.BRECHAS_BUILD': JSON.stringify(Date.now().toString(36)),
       'import.meta.env.BRECHAS_TRANSICIONES_HASH': JSON.stringify(hash(codigoTransiciones)),
       'import.meta.env.BRECHAS_TEMA_HASH': JSON.stringify(hash(codigoTema)),

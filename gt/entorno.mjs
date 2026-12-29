@@ -1,11 +1,15 @@
-import { readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { escenario } from './pruebas/escenarios.mjs'
-import { catalogar, materializarD1, preparar } from './registro.mjs'
+import { catalogar, materializar, materializarD1, preparar, proyectarRevision, validarBrecha } from './registro.mjs'
 import { jurisdiccionGt } from './jurisdicciones.mjs'
 import { consultarTema } from './consultas.mjs'
 import { leerDepositoAusencias } from './deposito-ausencias.mjs'
+import { leerGuiasEditoriales, vistaEditorial } from './editorial-ausencias.mjs'
+import { abrir, baseEditorial, carpetaEditorial, tipos } from './editorial-catalogo.mjs'
+import { referencias } from './esquema.mjs'
 
 const desdePlugin = createRequire(import.meta.resolve('@cloudflare/vite-plugin'))
 const local = new URL('../.gt-local/', import.meta.url)
@@ -30,23 +34,81 @@ export function entradaLocal(env = process.env) {
 
 export async function conD1(nombre, operar, opciones = {}) {
   if (!/^[a-z0-9-]+$/.test(nombre)) throw new Error('Identificador D1 local inválido')
-  const { Miniflare, convertV4MiniflareOptions, Log, LogLevel } = await import(/* @vite-ignore */ pathToFileURL(desdePlugin.resolve('miniflare')).href)
-  const mf = new Miniflare(convertV4MiniflareOptions({
-    modules: true,
-    script: 'export default { fetch() { return new Response(null, { status: 404 }) } }',
-    compatibilityDate: '2026-12-10',
-    host: '127.0.0.1',
-    port: 0,
-    cf: false,
-    log: new Log(LogLevel.WARN),
-    d1Databases: { REGISTRO_GT: nombre },
-    resourcePersistencePath: opciones.persistir === false ? undefined : fileURLToPath(new URL('d1/' + nombre + '/', opciones.privado ? privado : local)),
-  }))
+  const { Miniflare, convertV4MiniflareOptions, Log, LogLevel } = desdePlugin('miniflare')
+  // workerd abre SQLite y sus archivos auxiliares bajo esta ruta. En Windows, el
+  // TEMP del anfitrión puede ser demasiado profundo para el almacenamiento D1.
+  if (opciones.persistir === false) mkdirSync(local, { recursive: true })
+  const temporal = opciones.persistir === false
+    ? mkdtempSync(fileURLToPath(new URL('d1-tmp-', local)))
+    : null
+  let mf
   try {
+    mf = new Miniflare(convertV4MiniflareOptions({
+      modules: true,
+      script: 'export default { fetch() { return new Response(null, { status: 404 }) } }',
+      compatibilityDate: '2026-12-10',
+      host: '127.0.0.1',
+      port: 0,
+      cf: false,
+      log: new Log(LogLevel.WARN),
+      d1Databases: { REGISTRO_GT: nombre },
+      resourcePersistencePath: temporal ?? fileURLToPath(new URL('d1/' + nombre + '/', opciones.privado ? privado : local)),
+    }))
     return await operar(await mf.getD1Database('REGISTRO_GT'))
   } finally {
-    await mf.dispose()
+    try {
+      await mf?.dispose()
+    } finally {
+      if (temporal) rmSync(temporal, { recursive: true, force: true, maxRetries: 3 })
+    }
   }
+}
+
+// Solo se invoca en un servidor de revisión en loopback. No prepara un lote publicable.
+export function cargarRevisionIntegrada() {
+  const documento = leerDepositoAusencias()
+  const presentacion = JSON.parse(readFileSync(new URL('ausencias-presentacion-r2.json', privado), 'utf8'))
+  const { registro: cronologias } = vistaEditorial(documento, presentacion)
+  const guias = leerGuiasEditoriales()
+  const jurisdiccion = { id:'gt', tipo:'jurisdiccion', numero:1, estado:'aprobado', datos:jurisdiccionGt() }
+  const corte = documento.fechaVerificacion
+  const base = materializar({
+    modo:'gt-prueba', registros:[jurisdiccion],
+    lote:{ id:'revision-integrada', fechaCorte:corte, seleccion:[{id:'gt', numero:1}] },
+  }, 'gt-prueba')
+  const tema = cronologias.tema.map(({ notaEditorial: _nota, ...visible }) => visible)
+  const registro = { ...base, ...cronologias, tema, guia:guias.guia,
+    fuente:[...new Map([...cronologias.fuente, ...guias.fuente].map(f => [f.id, f])).values()] }
+  const archivo = new URL('revision-casos.json', privado)
+  const seguimientos = {}
+  if (existsSync(archivo)) {
+    const { seleccion } = JSON.parse(readFileSync(archivo, 'utf8'))
+    const { catalogo, cambios } = abrir(carpetaEditorial, baseEditorial())
+    const vistos = new Set()
+    const revisiones = seleccion.map(({ id, numero }) => {
+      const revision = catalogo.versiones.get(id + '@' + numero)
+      const actual = catalogo.recientes.get(id)
+      if (!revision || !tipos.includes(revision.tipo) || actual.estado === 'retirado' ||
+          revision.tipo === 'brecha' && (revision.datos.investigacion !== 'confirmado' || actual.datos.investigacion !== 'confirmado') ||
+          vistos.has(id) || id.startsWith('prueba-')) throw Error('Selección local inválida: ' + id)
+      vistos.add(id)
+      return revision
+    })
+    const porId = new Map(revisiones.map(r => [r.id, r]))
+    for (const revision of revisiones) {
+      if (revision.tipo === 'brecha') validarBrecha(revision, porId, jurisdiccion.datos, { exigirInvestigacion: true })
+      for (const ref of referencias(revision.datos)) {
+        if (!vistos.has(ref.id) && !registro[ref.tipo]?.some(fila => fila.id === ref.id)) {
+          throw Error('Falta una dependencia de revisión local: ' + ref.id)
+        }
+      }
+      registro[revision.tipo].push(proyectarRevision(revision))
+      const cambio = cambios.find(c => c.registro.id === revision.id && c.registro.numero === revision.numero)
+      if (revision.tipo === 'brecha' && cambio?.seguimiento) seguimientos[revision.id] = cambio.seguimiento
+    }
+  }
+  const version = createHash('sha256').update(JSON.stringify({ registro, seguimientos })).digest('hex')
+  return { ...registro, seguimientos, lote:{ ...base.lote, prueba:false, version } }
 }
 
 export async function cargarRegistroLocal() {

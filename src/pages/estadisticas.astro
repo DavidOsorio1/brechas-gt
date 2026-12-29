@@ -10,17 +10,40 @@ import { estadisticas } from '../../gt/consultas.mjs'
 const cifras = estadisticas(registro)
 const porAnio = Map.groupBy(registro.brecha.filter((b) => b.fechaPublicacion), (b) => b.fechaPublicacion.slice(0, 4))
 const barras: [string, number][] = [...porAnio].map(([anio, casos]) => [anio, casos.length])
+const formato = new Intl.NumberFormat('es-GT')
+const ambitos: Record<string, string> = { guatemala: 'Guatemala', global: 'Global', 'sin-especificar': 'Ámbito sin precisar' }
+const detalle = registro.brecha.flatMap(b => Object.entries(b.cifras ?? {}).flatMap(([clave, cifra]) => {
+  if (cifra.precision === 'desconocida') return []
+  const corte = clave.indexOf('-')
+  const unidad = clave.slice(0, corte)
+  if (!['personas', 'registros'].includes(unidad)) return []
+  const valor = clave === 'personas-guatemala' && cifra.precision === 'exacta' ? b.personas : cifra.valor
+  if (valor == null) return []
+  const prefijo = cifra.precision === 'aproximada' ? 'Aproximadamente ' : cifra.precision === 'minima' ? 'Al menos ' : ''
+  return [{ id: b.id, titulo: b.titulo, unidad, ambito: ambitos[clave.slice(corte + 1)], cantidad: prefijo + formato.format(valor) }]
+}))
 ---
 <Layout title="Estadísticas del registro" description="Casos y entidades documentados por RAGED">
   <div class="cifras estadisticas">
     <h1>El registro de Guatemala en cifras</h1>
     <p class="entradilla">Estas cifras describen los casos documentados en el registro.</p>
     <dl>
-      <dt>Casos</dt><dd>{cifras.casos}</dd>
+      <dt>Incidentes de seguridad registrados</dt><dd>{cifras.casos}</dd>
+      <dt>Con exposición de datos personales</dt><dd>{cifras.exposiciones}</dd>
+      <dt>Con alcance por confirmar</dt><dd>{cifras.alcancePendiente}</dd>
       <dt>Entidades con casos</dt><dd>{cifras.entidades}</dd>
       <dt>Período de publicación</dt><dd>{cifras.desde ? cifras.desde + ' a ' + cifras.hasta : 'Sin fechas conocidas'}</dd>
     </dl>
+    <p>Los incidentes con alcance por confirmar pueden estar incluidos en los demás recuentos.</p>
     {barras.length > 0 && <section><h2>Casos por año de publicación</h2><Barras datos={barras} total={cifras.casos} /></section>}
+    <section><h2>Incidentes por nivel de riesgo</h2><dl>
+      {cifras.porRiesgo.map(([nivel, total]) => <><dt>{nivel}</dt><dd>{total}</dd></>)}
+    </dl></section>
+    {detalle.length > 0 && <section>
+      <h2>Cifras documentadas de personas y registros</h2>
+      <p>Las cifras se muestran por incidente y ámbito. No se suman entre sí porque pueden tener coberturas diferentes o contar a las mismas personas.</p>
+      <ul>{detalle.map(c => <li>{c.cantidad} {c.unidad} ({c.ambito}). <a href={'/brecha/' + c.id + '/'}>{c.titulo}</a></li>)}</ul>
+    </section>}
     <div class="descargas"><a href="/datos/registro.json" download><Icon name="down" size={16} /> Descargar datos del registro (JSON)</a></div>
   </div>
 </Layout>

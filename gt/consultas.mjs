@@ -1,3 +1,5 @@
+import { nivelesRiesgo } from './esquema.mjs'
+
 export const filtrosPublicos = ['busqueda', 'anio', 'sector', 'clase', 'categoria', 'confirmacion']
 
 function normalizar(texto) {
@@ -27,6 +29,11 @@ export function estadisticas(registro, filtros) {
   return {
     lote: registro.lote.id, version: registro.lote.version, fechaCorte: registro.lote.fechaCorte,
     casos: brechas.length, entidades: new Set(brechas.map((b) => b.entidad)).size,
+    exposiciones: brechas.filter(b => ['exposicion-confirmada', 'alcance-documentado'].includes(b.confirmacion)).length,
+    alcancePendiente: brechas.filter(b => b.alcancePorConfirmar).length,
+    porRiesgo: Object.entries(nivelesRiesgo).map(([id, nombre]) => [
+      nombre, brechas.filter(b => (b.riesgo ?? 'sin-evaluar') === id).length,
+    ]),
     desde: fechadas.at(-1)?.fechaPublicacion ?? null,
     hasta: fechadas[0]?.fechaPublicacion ?? null,
   }

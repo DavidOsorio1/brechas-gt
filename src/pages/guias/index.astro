@@ -1,16 +1,7 @@
 ---
-import Layout from '../../components/Layout.astro'
-import '../../styles/articulo.css'
-import '../../styles/ayuda.css'
-import Icon from '../../components/Icon.astro'
+import Guias from '../../components/Guias.astro'
 import registro from 'virtual:registro-gt'
+
+export const prerender = true
 ---
-<Layout title="Guías de protección" description="Guías de protección disponibles para el público">
-  <article>
-    <a class="back" href="/"><Icon name="back" /> Portada</a>
-    <h1>Guías de protección</h1>
-    {registro.guia.length ? <ul class="lista-guias">{registro.guia.map((g) =>
-      <li><a href={'/guias/' + g.id + '/'}><strong>{g.titulo}</strong><Icon name="arrow" /></a></li>
-    )}</ul> : <p>Aún no hay guías disponibles.</p>}
-  </article>
-</Layout>
+<Guias {registro} />

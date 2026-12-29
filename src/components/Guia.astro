@@ -1,0 +1,135 @@
+---
+import Layout from './Layout.astro'
+import Icon from './Icon.astro'
+import Externo from './Externo.astro'
+import '../styles/articulo.css'
+import '../styles/ayuda.css'
+import '../styles/guia-gt.css'
+import { fecha } from '../data/registro'
+import type { RegistroPublico } from '../../gt/proyeccion'
+
+interface Props {
+  guia: RegistroPublico['guia'][number]
+  registro: Pick<RegistroPublico, 'brecha' | 'guia' | 'fuente'>
+  editorial?: boolean
+}
+const { guia, registro, editorial = false } = Astro.props
+const base = editorial ? '/revision-editorial/guias/' : '/guias/'
+const permanente = new URL(base + guia.id + '/', Astro.site).href
+const fuentes = registro.fuente.filter(f => guia.fuentes.includes(f.id))
+const porFuente = new Map(fuentes.map(f => [f.id, f]))
+const clases = {
+  obligacion: 'Obligación legal', derecho: 'Derecho reconocido', tramite: 'Procedimiento',
+  institucional: 'Orientación institucional', seguridad: 'Buena práctica de seguridad', editorial: 'Orientación de RAGED',
+} as const
+const casos = registro.brecha.filter(b => b.guias?.includes(guia.id))
+const otras = registro.guia.filter(g => g.id !== guia.id)
+---
+
+<Layout
+  title={guia.titulo}
+  description={guia.introduccion ?? guia.primeraAccion}
+  modified={guia.fechaVerificacion}
+  sources={fuentes.map(f => f.url)}
+  noindex={editorial}
+>
+  <article class="guia-articulo">
+    <a class="back" href={base}>
+      <Icon name="back" />
+      Todas las guías
+    </a>
+    <h1>{guia.titulo}</h1>
+    {editorial && <p class="note">Vista editorial local. Guía pendiente de aprobación.</p>}
+    {guia.introduccion && <p>{guia.introduccion}</p>}
+    <section class="guia-primera" aria-labelledby="primera-accion">
+      <h2 id="primera-accion">Primera acción</h2>
+      <p>{guia.primeraAccion}</p>
+    </section>
+    <h2>Qué hacer ahora</h2>
+    <ol class="pasos">
+      {guia.pasos.map((paso) => (
+        <li>
+          {typeof paso === 'string' ? <p>{paso}</p> : <><h3>{paso.titulo}</h3><p>{paso.texto}</p></>}
+        </li>
+      ))}
+    </ol>
+    {!!guia.secciones?.length && <section aria-labelledby="elige-situacion">
+      <h2 id="elige-situacion">Elige tu situación</h2>
+      <ul class="guia-atajos">
+        {guia.secciones.map(s => <li><a href={'#' + s.id}>{s.titulo}</a></li>)}
+      </ul>
+      {guia.secciones.map(s => (
+        <details class="guia-apartado">
+          <summary><strong>{s.titulo}</strong><span>{s.primeraAccion}</span></summary>
+          <div id={s.id} class="guia-apartado-contenido" tabindex="-1">
+            <p class="guia-permalink"><a href={'#' + s.id} aria-label={'Enlace directo a ' + s.titulo}>Enlace a este apartado</a></p>
+            <ul>{s.pasos.map(paso => <li>{paso}</li>)}</ul>
+            {s.continua && <p><strong>Si el problema continúa.</strong> {s.continua}</p>}
+            {s.plantillas?.map(({ titulo, texto }, i) => {
+              const id = s.id + '-modelo-' + (i + 1)
+              return <details class="guia-fundamento">
+                <summary>{titulo}</summary>
+                <pre id={id} tabindex="0">{texto}</pre>
+                <button type="button" class="boton secundario" data-copiar={id} hidden>Copiar modelo</button>
+              </details>
+            })}
+            <details class="guia-fundamento">
+              <summary>Consultar fundamento y fuentes</summary>
+              <ul class="sources">
+                {s.fundamento.map(f => <li>
+                  <strong>{clases[f.clase]}.</strong> {f.texto}
+                  <ul>{f.fuentes.map(id => {
+                    const fuente = porFuente.get(id)
+                    return fuente && <li><Externo href={fuente.url}>{fuente.titulo}</Externo></li>
+                  })}</ul>
+                </li>)}
+              </ul>
+            </details>
+          </div>
+        </details>
+      ))}
+    </section>}
+    {!!guia.evitar?.length && <>
+      <h2>Qué debes evitar</h2>
+      <ul>{guia.evitar.map(texto => <li>{texto}</li>)}</ul>
+    </>}
+    {!!guia.recomendaciones?.length && <>
+      <h2>Recomendaciones adicionales</h2>
+      <ul>{guia.recomendaciones.map(texto => <li>{texto}</li>)}</ul>
+    </>}
+    {!!guia.ayuda?.length && <section aria-labelledby="donde-solicitar-ayuda">
+      <h2 id="donde-solicitar-ayuda">¿Dónde puedo solicitar ayuda?</h2>
+      <ul class="pasos guia-directorio">
+        {guia.ayuda.map(a => {
+          const fuente = porFuente.get(a.fuente)
+          return <li>
+            <h3>{a.nombre}</h3>
+            <p>{a.alcance} {a.limite}</p>
+            {fuente && <p><Externo href={fuente.url}>{a.canal}</Externo>{a.telefono && <> · <a href={'tel:' + a.telefono}>{a.telefono}</a></>}</p>}
+            <p class="note">Canal consultado el <time datetime={a.comprobacion}>{fecha(a.comprobacion)}</time>.</p>
+          </li>
+        })}
+      </ul>
+    </section>}
+    {casos.length > 0 && <>
+      <h2>Fichas relacionadas</h2>
+      <ul>{casos.map(b => <li><a href={'/brecha/' + b.id + '/'}>{b.titulo}</a></li>)}</ul>
+    </>}
+    {otras.length > 0 && <>
+      <h2>Otras guías</h2>
+      <ul>{otras.map(g => <li><a href={base + g.id + '/'}>{g.titulo}</a></li>)}</ul>
+    </>}
+    <h2>Fuentes</h2>
+    <ul class="sources">
+      {fuentes.map(({ titulo, url }) => (<li><Externo href={url}>{titulo}</Externo></li>))}
+    </ul>
+    <p class="note">Revisada el <time datetime={guia.fechaVerificacion}>{fecha(guia.fechaVerificacion, false)}</time> · Revisión {guia.revision}.</p>
+    <div class="guia-acciones">
+      <p><a id="enlace-guia" href={permanente}>{permanente}</a></p>
+      <button class="boton secundario" type="button" data-copiar="enlace-guia" hidden>Copiar enlace</button>
+      <button class="boton secundario" type="button" data-imprimir-guia hidden>Imprimir guía</button>
+      <noscript><p>Usa la opción Imprimir de tu navegador.</p></noscript>
+    </div>
+  </article>
+</Layout>
+<script src="../ficha.ts"></script>

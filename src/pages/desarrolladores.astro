@@ -6,6 +6,7 @@ import { habilitado, limites } from '../data/acceso-gt'
 import registro from 'virtual:registro-gt'
 import { fecha } from '../data/registro'
 export const prerender = false
+if (import.meta.env.GT_CLOUDFLARE) return new Response(null, { status: 404 })
 const activo = habilitado('api')
 ---
 <Layout title="Datos y API" description="Contrato local de consulta de Brechas Guatemala">

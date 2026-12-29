@@ -1,3 +1,4 @@
+import { camposPublicos, proyectarRevision } from './proyeccion.mjs'
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
 import { DatabaseSync } from 'node:sqlite'
@@ -59,6 +60,13 @@ export function catalogar(registros) {
     for (const ref of referencias(revision.datos)) {
       if (identidades.get(ref.id)?.tipo !== ref.tipo) throw new Error('Referencia inválida: ' + revision.id + ' → ' + ref.id)
     }
+    for (const cifra of Object.values(revision.datos.cifras ?? {})) {
+      if (!cifra.fuente) continue
+      const fuente = versiones.get(cifra.fuente + '@' + cifra.revisionFuente)
+      if (!fuente || cifra.precision !== 'desconocida' && (!fuente.datos.verificada || fuente.estado === 'retirado')) {
+        throw new Error('La cifra requiere una revisión de fuente válida y, si es conocida, verificada: ' + revision.id)
+      }
+    }
     if (revision.tipo === 'rectificacion' && !versiones.has(revision.datos.brecha + '@' + revision.datos.revisionAfectada)) {
       throw new Error('Revisión de brecha inexistente: ' + revision.id)
     }
@@ -80,6 +88,7 @@ export function preparar(entrada, modo, anteriores = []) {
     const anterior = catalogo.recientes.get(ref.id)
     if (!version || !abiertas.has(version.estado) || seleccion.has(ref.id) ||
         anterior.estado === 'retirado' ||
+        version.tipo === 'brecha' && anterior.datos.investigacion && anterior.datos.investigacion !== 'confirmado' ||
         anterior.estado === 'restaurado' && anterior.numero !== version.numero) {
       throw new Error('Revisión no publicable: ' + clave(ref))
     }
@@ -102,7 +111,19 @@ export function preparar(entrada, modo, anteriores = []) {
     }
     if (datos.jurisdiccion && datos.jurisdiccion !== jurisdiccion) throw new Error('Jurisdicción incompatible: ' + r.id)
     if (tipo === 'fuente' && !datos.verificada) throw new Error('Fuente sin verificar: ' + r.id)
-    if (tipo === 'brecha') validarBrecha(r, seleccion, jur[0].datos)
+    if (tipo === 'brecha') {
+      for (const cifra of Object.values(datos.cifras ?? {})) {
+        if (cifra.fuente && seleccion.get(cifra.fuente)?.numero !== cifra.revisionFuente) {
+          throw new Error('La revisión de fuente de la cifra no coincide: ' + r.id)
+        }
+      }
+      validarBrecha(r, seleccion, jur[0].datos, { exigirInvestigacion: modo === 'gt-publicable' })
+      for (const { guia, seccion } of datos.seccionesGuias ?? []) {
+        if (!seleccion.get(guia)?.datos.secciones?.some(s => s.id === seccion)) {
+          throw new Error('Apartado de guía ausente en el lote: ' + r.id)
+        }
+      }
+    }
     if (tipo === 'hito' && (!jur[0].datos.etapas.includes(datos.etapa) || !datos.fuentes.length || datos.certeza === 'sin-verificar')) {
       throw new Error('Hito sin respaldo o etapa inválida: ' + r.id)
     }
@@ -123,13 +144,27 @@ export function preparar(entrada, modo, anteriores = []) {
   return { catalogo, registros, lote: { ...lote, huella: huella({ ...lote, registros }) } }
 }
 
-function validarBrecha({ id, datos }, seleccion, jurisdiccion) {
-  const exposicion = datos.evidenciaExposicion.map((id) => seleccion.get(id).datos)
-  const corroborada = exposicion.some(({ clase }) => clase === 'primaria') ||
-    new Set(exposicion.filter(({ clase }) => clase === 'periodistica').map(({ independencia }) => independencia)).size >= 2 &&
-    new Set(exposicion.filter(({ clase }) => clase === 'periodistica').map(({ url }) => url)).size >= 2
-  if (datos.confirmacion === 'alegada' || !corroborada || !datos.evidenciaNexo.length ||
-      [...datos.evidenciaExposicion, ...datos.evidenciaNexo, ...(datos.evidenciaTerritorial ?? [])].some((fuente) => !datos.fuentes.includes(fuente))) {
+function corroborada(ids, seleccion) {
+  const fuentes = ids.map(id => seleccion.get(id).datos)
+  const prensa = fuentes.filter(({ clase }) => clase === 'periodistica')
+  return fuentes.some(({ clase }) => clase === 'primaria' || clase === 'tecnica') ||
+    new Set(prensa.map(({ independencia }) => independencia)).size >= 2 &&
+    new Set(prensa.map(({ url }) => url)).size >= 2
+}
+
+export function validarBrecha({ id, datos }, seleccion, jurisdiccion, { exigirInvestigacion = false } = {}) {
+  const nueva = datos.investigacion != null
+  const referencias = [
+    ...datos.evidenciaExposicion, ...datos.evidenciaNexo, ...(datos.evidenciaIncidente ?? []),
+    ...(datos.evidenciaTerritorial ?? []),
+  ]
+  if (datos.confirmacion === 'alegada' || exigirInvestigacion && !nueva ||
+      nueva && (datos.investigacion !== 'confirmado' || !datos.afectacion?.length || !datos.fechaPublicacion) ||
+      !datos.evidenciaNexo.length || referencias.some(fuente =>
+        !datos.fuentes.includes(fuente) || !seleccion.get(fuente)?.datos.verificada ||
+        seleccion.get(fuente).estado === 'retirado') ||
+      !corroborada(nueva ? datos.evidenciaIncidente ?? [] : datos.evidenciaExposicion, seleccion) ||
+      nueva && datos.datosPersonales !== 'desconocida' && !corroborada(datos.evidenciaExposicion, seleccion)) {
     throw new Error('Evidencia editorial insuficiente: ' + id)
   }
   if (datos.departamento && (!jurisdiccion.departamentos.includes(datos.departamento) || !datos.evidenciaTerritorial?.length)) {
@@ -210,28 +245,15 @@ export async function materializarD1(entrada, modo, db) {
   return proyectar(plan.lote, interpretar((await db.prepare(consultaSeleccion).bind(plan.lote.id).all()).results))
 }
 
-// Cada superficie recibe campos permitidos. Claves de origen, notas y estados editoriales quedan en el editor.
-const camposPublicos = {
-  jurisdiccion: 'nombre ausencias',
-  entidad: 'nombre clase sector descripcion', sector: 'nombre', categoria: 'nombre',
-  fuente: 'titulo url fechaPublicacion emisor localizador',
-  brecha: 'titulo entidad resumen exposicion nexo fuentes categorias guias fechaIncidente fechaDeteccion fechaAviso fechaPublicacion confirmacion personas impacto consejo',
-  guia: 'titulo primeraAccion pasos fuentes fechaVerificacion', respuesta: 'brecha resumen fuentes fechaPublicacion',
-  rectificacion: 'brecha resumen revisionAfectada fechaPublicacion fuentes',
-  tema: 'jurisdiccion titulo resumen importancia orientacion panorama pendiente situacion',
-  instrumento: 'rol objeto estadoDocumentado fuentePrincipal temasPresentacion jurisdiccion temas clase numero titulo ponentes comisiones modifica sustituye suspende deriva reglamenta vigenciaPrevista vigenciaEfectiva fuentes fechaPrimeraIniciativa',
-  hito: 'actividadParlamentaria jurisdiccion instrumentos etapa titulo resumen fecha fechaPublicacion fechaVerificacion estado certeza fuentes',
-  componente: 'instrumento titulo clase fase resumen fuentes',
-  evaluacion: 'instrumento componente eje estado desde hasta fechaVerificacion certeza resumen fuentes',
-}
+export { proyectarRevision } from './proyeccion.mjs'
+
 export function proyectar(lote, registros) {
   if (huella({ id: lote.id, modo: lote.modo, fechaCorte: lote.fechaCorte, registros: [...registros].sort(porId) }) !== lote.huella) {
     throw new Error('La selección no coincide con la versión aprobada del lote')
   }
   const salida = Object.fromEntries(Object.keys(camposPublicos).map((tipo) => [tipo, []]))
-  for (const { id, tipo, numero, datos } of [...registros].sort(porId)) {
-    const publico = Object.fromEntries(camposPublicos[tipo].split(' ').filter((campo) => campo in datos).map((campo) => [campo, datos[campo]]))
-    salida[tipo].push({ id, revision: numero, ...publico })
+  for (const fila of [...registros].sort(porId)) {
+    salida[fila.tipo].push(proyectarRevision(fila))
   }
   return { lote: { id: lote.id, fechaCorte: lote.fechaCorte, version: lote.huella, prueba: lote.modo === 'gt-prueba' }, ...salida }
 }

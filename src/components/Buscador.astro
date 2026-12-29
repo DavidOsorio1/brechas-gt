@@ -15,6 +15,7 @@ interface Props {
 const { vista, anios, sectores, recuento, filtros = {} } = Astro.props
 const { anio, riesgo, sector, reiteradas, q, orden, categoria, confirmacion } = filtros
 const activos = !!(anio || riesgo || sector || reiteradas || categoria || confirmacion)
+const riesgosDisponibles = new Set(registro.brecha.map(b => b.riesgo ?? 'sin-evaluar'))
 
 interface Grupo {
   /** id del desplegable, que también enlaza su fila de fichas. */
@@ -44,7 +45,8 @@ const grupos: Grupo[] = [
     icono: 'risk',
     todos: 'Todos los riesgos',
     elegido: riesgo ? clave(riesgo) : '',
-    opciones: riesgos.flatMap((r, i) => r === "Sin evaluar" ? [{ valor: clave(r), texto: r, nivel: i }] : []),
+    opciones: riesgos.flatMap((r, i) => riesgosDisponibles.has(clave(r)) || r === riesgo
+      ? [{ valor: clave(r), texto: r, nivel: i }] : []),
   },
   {
     id: 'sector',

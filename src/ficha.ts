@@ -43,3 +43,19 @@ if (marcar) {
   addEventListener('storage', pintar)
   addEventListener('pageshow', pintar)
 }
+
+const imprimirGuia = document.querySelector<HTMLButtonElement>('[data-imprimir-guia]')
+if (imprimirGuia) {
+  imprimirGuia.hidden = false
+  imprimirGuia.addEventListener('click', () => window.print())
+  let plegados: HTMLDetailsElement[] = []
+  window.addEventListener('beforeprint', () => {
+    if (plegados.length) return
+    plegados = [...document.querySelectorAll<HTMLDetailsElement>('.guia-articulo details:not([open])')]
+    for (const detalle of plegados) detalle.open = true
+  })
+  window.addEventListener('afterprint', () => {
+    for (const detalle of plegados) detalle.open = false
+    plegados = []
+  })
+}

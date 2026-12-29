@@ -76,12 +76,16 @@ export function consultar(op: Operacion, entrada: Record<string,Campo>, base: UR
     elementos: filas.slice((numero-1)*tamano,numero*tamano).map(f => convertir ? convertir(f) : f),
     paginacion:{pagina:numero,limite:tamano,total:filas.length, siguiente:numero*tamano < filas.length ? numero+1 : null},
   })
-  const ficha = (r:typeof registro.brecha[number]) => ({
-    ...conFuentes(r), fechaPublicacion:r.fechaPublicacion ?? null, personas:r.personas ?? null,
-    url:new URL('/brecha/'+r.id+'/',base).href,
-    respuestas:registro.respuesta.filter(x=>x.brecha===r.id).map(conFuentes),
-    rectificaciones:registro.rectificacion.filter(x=>x.brecha===r.id).map(conFuentes),
-  })
+  const ficha = (r:typeof registro.brecha[number]) => {
+    const { datosPersonales: _datos, alcancePorConfirmar: _alcance, riesgo: _riesgo,
+      fundamentoRiesgo: _fundamento, cifras: _cifras, ...caso } = r
+    return {
+      ...conFuentes(caso), fechaPublicacion:r.fechaPublicacion ?? null, personas:r.personas ?? null,
+      url:new URL('/brecha/'+r.id+'/',base).href,
+      respuestas:registro.respuesta.filter(x=>x.brecha===r.id).map(conFuentes),
+      rectificaciones:registro.rectificacion.filter(x=>x.brecha===r.id).map(conFuentes),
+    }
+  }
   const instrumentoPublico = (i:typeof registro.instrumento[number] & { ponentes?: string[] }) => {
     const { ponentes: _ponentes, ...publico } = i
     return conFuentes(publico)

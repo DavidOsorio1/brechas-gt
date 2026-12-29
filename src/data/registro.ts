@@ -1,5 +1,5 @@
 import { territorio } from './territorio.ts'
-export const riesgos = ['Muy alto', 'Alto', 'Medio', 'Bajo', 'Sin evaluar'] as const
+export const riesgos = ['Muy alto', 'Alto', 'Medio', 'Bajo', 'Sin evaluar', 'No aplica'] as const
 export type Riesgo = (typeof riesgos)[number]
 
 /** Columnas de la empresa que deciden sus etiquetas. */
@@ -57,7 +57,10 @@ export interface Empresa extends Distintivos {
 export const graves = { riesgos: ['Muy alto', 'Alto'], dias: 30, cantidad: 4 } as const
 
 export const slug = (b: Pick<Resumen, 'empresa' | 'fecha' | 'slug'>) => b.slug ?? (b.empresa + '-' + b.fecha)
-export const original = (id: string) => '/entidad.svg' + (id ? '#' + encodeURIComponent(id) : '')
+const logosRevision: readonly string[] = import.meta.env.GT_LOGOS_REVISION
+export const original = (id: string) => logosRevision?.includes(id)
+  ? '/src/logos-revision/' + id + '.png'
+  : '/entidad.svg' + (id ? '#' + encodeURIComponent(id) : '')
 export const miniatura = (id: string) => original(id)
 // Crear un formateador cuesta más que usarlo, y cada lista escribe cientos de fechas.
 const formato = (month: 'short' | 'long') =>

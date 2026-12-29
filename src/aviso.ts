@@ -1,11 +1,13 @@
-import clave from './clave.json'
+import { cifrarAviso } from './data/cifrar-aviso'
+import { coincidencias, type CasoAviso } from './data/coincidencias-aviso'
+const clave = import.meta.env.GT_AVISOS_PUBLICA as JsonWebKey
 import { claveDePrueba, esLocal, origenTurnstile } from './data/turnstile'
 
 interface Turnstile {
   render(caja: HTMLElement, opciones: Record<string, unknown>): string
   remove(id: string): void
 }
-const claveTurnstile = esLocal(location.hostname) ? claveDePrueba : '0x4AAAAAAG8FFrtFwADYrRql'
+const claveTurnstile = esLocal(location.hostname) ? claveDePrueba : import.meta.env.PUBLIC_GT_TURNSTILE_SITEKEY
 const turnstileDe = () => (window as unknown as { turnstile?: Turnstile }).turnstile
 let guion: Promise<Turnstile> | undefined
 
@@ -57,9 +59,8 @@ async function comprobar(caja: HTMLElement, alPedirAyuda: () => void) {
   }
 }
 
-const formato = new Intl.NumberFormat('es-ES', { useGrouping: 'always' })
+const formato = new Intl.NumberFormat('es-GT', { useGrouping: 'always' })
 const cifradoDisponible = !!globalThis.crypto?.subtle
-const codificador = new TextEncoder()
 let clavePublica: Promise<CryptoKey> | undefined
 const obtenerClave = () =>
   (clavePublica ??= crypto.subtle.importKey('jwk', clave, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, [
@@ -111,9 +112,54 @@ function actualizar(texto: HTMLTextAreaElement) {
   return { button, estado, mensaje }
 }
 
+const seleccion = new WeakMap<HTMLFormElement, string>()
+const descartadas = new WeakMap<HTMLFormElement, boolean>()
+
+function mostrarCoincidencias(texto: HTMLTextAreaElement) {
+  const form = texto.form!
+  const espacio = form.querySelector<HTMLElement>('#coincidencias')!
+  const casos = JSON.parse(form.dataset.casos ?? '[]') as CasoAviso[]
+  const resultados = coincidencias(texto.value, casos)
+  espacio.replaceChildren()
+  espacio.hidden = resultados.length === 0
+  for (const { caso, probable } of resultados) {
+    const ficha = document.createElement('p')
+    ficha.textContent = probable
+      ? caso.estado === 'publicado' ? 'Este incidente ya está publicado. ' : 'Este caso tiene seguimiento comunicado públicamente. '
+      : 'Tu aviso podría estar relacionado con este caso. '
+    const enlace = document.createElement('a')
+    enlace.href = caso.ruta
+    enlace.target = '_blank'
+    enlace.rel = 'noopener noreferrer'
+    enlace.textContent = 'Consultar: ' + caso.titulo + (caso.fecha ? ' (' + caso.fecha + ')' : '')
+    ficha.append(enlace, ' ')
+    const aportar = document.createElement('button')
+    aportar.type = 'button'
+    aportar.textContent = 'Aportar información adicional'
+    aportar.onclick = () => {
+      seleccion.set(form, caso.id)
+      descartadas.delete(form)
+      form.querySelector<HTMLElement>('#estado')!.textContent = 'Tu mensaje se enviará como información adicional a ' + caso.titulo + '.'
+    }
+    ficha.append(aportar)
+    espacio.append(ficha)
+  }
+  if (resultados.length) {
+    const diferente = document.createElement('button')
+    diferente.type = 'button'
+    diferente.textContent = 'Reportar un incidente diferente'
+    diferente.onclick = () => {
+      seleccion.delete(form)
+      descartadas.set(form, true)
+      form.querySelector<HTMLElement>('#estado')!.textContent = 'Tu mensaje se enviará como un aviso nuevo.'
+    }
+    espacio.append(diferente)
+  }
+}
+
 function iniciar() {
   const texto = document.querySelector<HTMLTextAreaElement>('#aviso textarea#texto')
-  if (texto) actualizar(texto)
+  if (texto) { actualizar(texto); mostrarCoincidencias(texto) }
 }
 
 function mostrarRecibo(form: HTMLFormElement, recibido: boolean) {
@@ -135,6 +181,9 @@ document.addEventListener('click', (event) => {
 document.addEventListener('input', (event) => {
   const texto = event.target
   if (!(texto instanceof HTMLTextAreaElement) || !texto.matches('#aviso #texto')) return
+  seleccion.delete(texto.form!)
+  descartadas.delete(texto.form!)
+  mostrarCoincidencias(texto)
   const { estado } = actualizar(texto)
   if (cifradoDisponible) estado.textContent = ''
 })
@@ -147,13 +196,17 @@ document.addEventListener('submit', async (event) => {
   const { button, estado, mensaje } = actualizar(texto)
   if (button.disabled) return
 
+  const caso = seleccion.get(form)
+  const tipo = caso ? 'adicional' : descartadas.get(form) ? 'diferente' : 'nuevo'
   button.disabled = texto.readOnly = true
+  form.querySelectorAll<HTMLButtonElement>('#coincidencias button').forEach(opcion => { opcion.disabled = true })
+  form.querySelectorAll<HTMLButtonElement>('#coincidencias button').forEach(opcion => { opcion.disabled = true })
   button.setAttribute('aria-busy', 'true')
   estado.textContent = ''
   const sinComprobar =
-    'No hemos podido comprobar que no eres un programa. Inténtalo de nuevo, desactiva los bloqueadores en esta página o escríbenos por correo.'
+    'No hemos podido comprobar que no eres un programa. Inténtalo de nuevo, desactiva los bloqueadores en esta página o vuelve a cargar la página.'
   try {
-    const codigo = await comprobar(form.querySelector<HTMLElement>('#comprobacion')!, () => {
+    const codigo = import.meta.env.GT_AVISOS_DEMO ? 'p06e-local' : await comprobar(form.querySelector<HTMLElement>('#comprobacion')!, () => {
       estado.textContent = 'Marca la casilla para terminar de enviar el aviso.'
     }).catch(() => undefined)
     if (!codigo) {
@@ -161,25 +214,24 @@ document.addEventListener('submit', async (event) => {
       return
     }
     estado.textContent = ''
-    const [pub, key] = await Promise.all([
-      obtenerClave(),
-      crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']),
-    ])
-    const iv = crypto.getRandomValues(new Uint8Array(12))
-    const [wrapped, data] = await Promise.all([
-      crypto.subtle.wrapKey('raw', key, pub, 'RSA-OAEP'),
-      crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, codificador.encode(mensaje)),
-    ])
     const res = await fetch('/api/aviso', {
       method: 'POST',
       credentials: 'omit',
       redirect: 'error',
       headers: { 'X-Turnstile': codigo },
-      body: new Blob([wrapped, iv, data], { type: 'application/octet-stream' }),
+      body: await cifrarAviso(JSON.stringify({ texto: mensaje, tipo, caso }), obtenerClave()),
     })
     // 409: el navegador ha repetido el envío y ya estaba guardado.
     if (res.status === 201 || res.status === 409) {
+      form.querySelector<HTMLElement>('#recibido')!.textContent =
+        caso ? 'Información adicional recibida' : 'Aviso nuevo recibido'
+      form.querySelector<HTMLElement>('#gracias')!.textContent =
+        caso ? 'Este incidente ya se encuentra documentado en Brechas Guatemala. Puedes consultar la información disponible y sus actualizaciones.'
+          : 'Hemos recibido tu reporte. Analizaremos la información proporcionada para determinar si cumple los criterios de incorporación al registro.'
       texto.value = ''
+      seleccion.delete(form)
+      descartadas.delete(form)
+      mostrarCoincidencias(texto)
       mostrarRecibo(form, true)
     } else {
       estado.textContent =
@@ -195,19 +247,10 @@ document.addEventListener('submit', async (event) => {
   } finally {
     button.removeAttribute('aria-busy')
     texto.readOnly = false
+    form.querySelectorAll<HTMLButtonElement>('#coincidencias button').forEach(opcion => { opcion.disabled = false })
     actualizar(texto)
   }
 })
 
 iniciar()
 window.addEventListener('pageshow', iniciar)
-
-fetch('/api/correo')
-  .then((res) => res.json())
-  .then(({ activo }) => {
-    if (!activo) {
-      document.getElementById('correo')!.hidden = true
-      document.getElementById('pendiente')!.hidden = false
-    }
-  })
-  .catch(() => {})

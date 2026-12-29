@@ -1,5 +1,8 @@
 import { brechas as casos, empresas } from 'virtual:registro-estatico'
 import registro from 'virtual:registro-gt'
+import { env } from 'cloudflare:workers'
+import { proyectarRevision } from '../../gt/proyeccion.mjs'
+import { registroPresentacion } from '../../gt/presentacion.mjs'
 import { contar, type Recuento } from './filtros'
 import { type Brecha, type Distintivos, type Empresa, type Resumen, type Riesgo } from './registro'
 
@@ -225,12 +228,59 @@ function construirDetalles(copia: CopiaDetalle): Detalles {
 const versionLote = registro.lote.version
 let indice: Indice | undefined
 let detalles: Detalles | undefined
+let lectura: Promise<ReturnType<typeof registroPresentacion>> | undefined
+
+async function leerD1() {
+  const lote = registro.lote.id
+  const [cabecera, seleccion] = await env.DB.batch([
+    env.DB.prepare("SELECT huella FROM lote WHERE id=? AND modo='gt-publicable'").bind(lote),
+    env.DB.prepare(`SELECT r.id, r.tipo, v.numero, v.datos FROM seleccion s
+      JOIN revision v ON v.id=s.id AND v.numero=s.numero JOIN registro r ON r.id=v.id
+      WHERE s.lote=? AND r.tipo IN ('brecha','entidad','sector','categoria','fuente')
+        AND v.estado IN ('aprobado','publicado','rectificado','restaurado')
+      ORDER BY r.id`).bind(lote),
+  ])
+  const vista = { ...registro, brecha: [], entidad: [], sector: [], categoria: [], fuente: [] }
+  type Conjunto = 'brecha' | 'entidad' | 'sector' | 'categoria' | 'fuente'
+  type Fila = { id: string; tipo: Conjunto; numero: number; datos: string }
+  if ((cabecera.results[0] as { huella?: string } | undefined)?.huella !== versionLote) {
+    throw Error('D1 no contiene el lote aprobado.')
+  }
+  for (const fila of (seleccion.results as Fila[]).sort((a, b) => a.id.localeCompare(b.id))) {
+    const proyectada = proyectarRevision({ ...fila, datos: JSON.parse(fila.datos) })
+    ;(vista[fila.tipo] as unknown[]).push(proyectada)
+  }
+  // Las páginas prerenderizadas y el índice dinámico deben salir de la misma selección aprobada.
+  for (const tipo of ['brecha','entidad','sector','categoria','fuente'] as const) {
+    if (JSON.stringify(vista[tipo]) !== JSON.stringify(registro[tipo])) {
+      throw Error('D1 no coincide con la proyección aprobada: ' + tipo)
+    }
+  }
+  return registroPresentacion(vista)
+}
+
+function datosCloudflare() {
+  lectura ??= leerD1().catch(error => {
+    lectura = undefined
+    throw error
+  })
+  return lectura
+}
 
 export async function version() {
+  if (import.meta.env.GT_CLOUDFLARE) await datosCloudflare()
   return versionLote
 }
 
 export async function leerIndice(): Promise<Indice> {
+  if (!indice && import.meta.env.GT_CLOUDFLARE) {
+    const { empresas, brechas } = await datosCloudflare()
+    indice = construirIndice({
+      v: versionLote,
+      e: empresas.map(e => [e.id, e.nombre, e.sector, e.ibex35, e.gran_empresa, e.publica as 'organismo' | null, e.participacion_publica]),
+      b: brechas.map(b => [b.empresa, b.fecha, b.riesgo as Riesgo, b.resumen, b.titulo, b.datos, b.revision, b.revisar, b.id, b.categorias, b.confirmacion]),
+    })
+  }
   return indice ??= construirIndice({
     v: versionLote,
     e: empresas.map(e => [e.id, e.nombre, e.sector, e.ibex35, e.gran_empresa, e.publica, e.participacion_publica]),
@@ -239,6 +289,13 @@ export async function leerIndice(): Promise<Indice> {
 }
 
 export async function leerDetalles(): Promise<Detalles> {
+  if (!detalles && import.meta.env.GT_CLOUDFLARE) {
+    const { brechas, fuentes } = await datosCloudflare()
+    detalles = construirDetalles({
+      v: versionLote, b: brechas.map(b => [b.id, b.hechos, b.respuesta, b.consejo]),
+      f: fuentes.map(f => [f.id, f.titulo, f.url]),
+    })
+  }
   return detalles ??= construirDetalles({
     v: versionLote,
     b: casos.map(b => [b.slug, b.hechos, b.respuesta, b.consejo]),

@@ -37,7 +37,9 @@ const { brechas, empresas, instituciones } = recuento
       <span>Registro público de brechas de seguridad y&nbsp;exposición de datos personales en Guatemala</span>
     </h1>
   </section>
-  <p class="note">{registro.lote.prueba ? 'Muestra ficticia local. ' : 'Revisión local. '}{brechas} casos documentados.</p>
+  <p class="note">{import.meta.env.GT_REVISION_INTEGRADA
+    ? 'Revisión local de Guatemala. Las guías y cronologías están disponibles para revisar.'
+    : registro.lote.prueba ? 'Muestra ficticia local. ' + brechas + ' casos documentados.' : brechas + ' casos documentados.'}</p>
   <section aria-label="Últimas brechas" id="registro">
     <Buscador vista="brechas" {anios} {sectores} {recuento} />
     <div id="resultados">

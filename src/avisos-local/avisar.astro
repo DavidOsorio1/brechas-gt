@@ -1,0 +1,137 @@
+---
+import Layout from '../components/Layout.astro'
+import '../styles/articulo.css'
+import '../styles/avisar.css'
+import Icon from '../components/Icon.astro'
+import Huella from '../components/Huella.astro'
+import { casosAviso } from '../data/casos-aviso'
+
+if (!import.meta.env.GT_AVISOS_DEMO) return new Response(null, { status: 404 })
+const lang = 'es-GT'
+const minimo = 20
+const maximo = 3000
+
+export const prerender = false
+---
+
+<Layout noindex
+  title={'Avisar de una brecha de seguridad'}
+  description={'Comunica una posible filtración sin dejar tu nombre ni tu correo. No envíes datos personales ni archivos.'}
+>
+  <article>
+    <h1>{'Avisar de una brecha de seguridad'}</h1>
+    <p>
+      {'¿Conoces un incidente que aún no se ha hecho público? Cuéntanos qué empresa está implicada, cuándo ocurrió y cómo podemos contrastarlo. También puedes corregir una ficha.'}
+    </p>
+    <p class="note">Demostración local. Usa solamente avisos ficticios.</p>
+    <h2>Cuéntanos</h2>
+    <p>Incluye la empresa o institución, la fecha aproximada, qué información pudo quedar expuesta y dónde podemos verificarlo.</p>
+    <h2>Evita compartir</h2>
+    <p>Omite nombres de personas, correos, DPI, CUI, contraseñas, archivos y enlaces a filtraciones.</p>
+    <form id="aviso" data-casos={JSON.stringify(casosAviso)} method="post" autocomplete="off" novalidate>
+      <div class="carta" id="redaccion">
+        <label for="texto">
+          {'Tu aviso'}
+          <span class="sello" aria-hidden="true">
+            <svg class="ondas" viewBox="0 0 64 28" fill="none" stroke="currentColor" stroke-width="1.2">
+              {[3, 10, 17, 24].map((y) => (
+                <path d={'M1 ' + y + ' q8 -5 16 0 t16 0 t16 0 t14 0'} />
+              ))}
+            </svg>
+            <span class="sello-huella"><Huella width={46} height={52} /></span>
+          </span>
+        </label>
+        <textarea
+          id="texto"
+          required
+          minlength={minimo}
+          maxlength={maximo}
+          rows="5"
+          spellcheck="false"
+          placeholder={'Escribe aquí lo que ha ocurrido…'}
+          aria-describedby="ayuda estado"
+        ></textarea>
+        <div id="coincidencias" aria-live="polite" hidden></div>
+        <div id="comprobacion"></div>
+        <div class="acciones">
+          <small id="ayuda">
+            <span class="cuenta">
+              <span id="usados">0</span> / {maximo.toLocaleString(lang, { useGrouping: 'always' })}
+            </span>
+            <span id="minimo">{'Mínimo'} {minimo} {'caracteres'}</span>
+          </small>
+          <button type="submit" disabled>
+            <span>{'Enviar aviso cifrado'}</span>
+            <span class="enviando">{'Cifrando y enviando…'}</span>
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.65"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 3 2.8 10.2l7.8 3.2 3.2 7.8L21 3Zm0 0L10.6 13.4" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <section
+        class="carta recibo"
+        id="recibo"
+        tabindex="-1"
+        aria-labelledby="recibido"
+        aria-describedby="gracias"
+        hidden
+      >
+        <svg
+          class="matasellos"
+          viewBox="0 0 202 86"
+          fill="none"
+          stroke="currentColor"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          {[31, 39, 47, 55].map((y) => (
+            <path
+              d={`M2 ${y} q8 -5 16 0 t16 0 t16 0 t16 0 M136 ${y} q8 -5 16 0 t16 0 t16 0 t16 0`}
+              opacity=".55"
+              stroke-width="1.4"
+            />
+          ))}
+          <g transform="rotate(-9 101 43)">
+            <circle cx="101" cy="43" r="39" fill="#fffefa" stroke-width="2" />
+            <circle cx="101" cy="43" r="34" stroke-width="1.5" stroke-dasharray="1 4.34" />
+            <circle cx="101" cy="43" r="29" fill="#edf6ee" stroke-width="1.3" />
+            <path
+              class="marca"
+              d="M86 43l10 10 21-21"
+              stroke-width="4"
+              stroke-linejoin="round"
+              pathLength="1"
+            />
+          </g>
+        </svg>
+        <h2 id="recibido">{'Aviso recibido'}</h2>
+        <p id="gracias">{'Tu mensaje se ha guardado cifrado. Gracias por ayudarnos a investigar.'}</p>
+        <div class="siguiente">
+          <a href='/#registro'>
+            {'Volver al registro'} <Icon name="arrow" size={17} />
+          </a>
+          <button type="button" id="otro">
+            {'Enviar otro aviso'}
+          </button>
+        </div>
+      </section>
+      <div id="sin-script">
+        {'El formulario necesita JavaScript para cifrar tu aviso. Si el contador no responde, comprueba que esté habilitado y recarga la página.'}
+      </div>
+      <div role="status" id="estado"></div>
+    </form>
+    <p class="note">El navegador cifra tu mensaje al enviarlo. El buzón de prueba lo conserva hasta 30 días. Este canal no permite responderte directamente.</p>
+  </article>
+  <script src="../aviso.ts"></script>
+</Layout>

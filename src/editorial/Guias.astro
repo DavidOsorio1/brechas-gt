@@ -1,0 +1,13 @@
+---
+import Guia from '../components/Guia.astro'
+import Guias from '../components/Guias.astro'
+import registro from 'virtual:guias-editorial'
+
+export const prerender = false
+const dato = Astro.params.dato
+const guia = registro.guia.find(g => g.id === dato)
+const headers = { 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow, noarchive' }
+if (dato && !guia) return new Response(null, { status: 404, headers })
+for (const [clave, valor] of Object.entries(headers)) Astro.response.headers.set(clave, valor)
+---
+{guia ? <Guia {guia} {registro} editorial /> : <Guias {registro} editorial />}

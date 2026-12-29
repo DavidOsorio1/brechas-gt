@@ -32,7 +32,8 @@ interface Props {
   sprite?: boolean
 }
 
-const { title, description, noindex, article, items, revision, dataset, transiciones, sprite } = Astro.props
+const { title, description, article, items, revision, dataset, transiciones, sprite } = Astro.props
+const noindex = Astro.props.noindex || import.meta.env.GT_REVISION_INTEGRADA || import.meta.env.GT_WORKERS_DEV
 const { company, institucion, modified = revision, sources = article?.sources } = Astro.props
 const origin = Astro.site!.origin
 const home = Astro.url.pathname === '/'
@@ -196,8 +197,10 @@ const secciones: [string, [string, string, SvgIconName?][]][] = [
     [
       ['Guías', '/guias/', 'salvavidas'],
       ['Mis entidades', '/mis-empresas/', 'marcador'],
-      ['Conectar tu IA', '/conectar/', 'asistente'],
-      ['Datos y API', '/desarrolladores/', 'cifras'],
+      ...(!import.meta.env.GT_CLOUDFLARE ? [
+        ['Conectar tu IA', '/conectar/', 'asistente'] as [string, string, SvgIconName],
+        ['Datos y API', '/desarrolladores/', 'cifras'] as [string, string, SvgIconName],
+      ] : []),
       ['Canal RSS', '/rss.xml', 'rss'],
     ],
   ],
@@ -211,12 +214,13 @@ const secciones: [string, [string, string, SvgIconName?][]][] = [
   [
     'Colabora',
     [
+      ...(import.meta.env.GT_AVISOS_DEMO ? [['Avisar de una brecha', '/avisar/', 'sobre'] as [string, string, SvgIconName]] : []),
       ['Rectificación y respuesta', '/criterios/#rectificacion', 'sobre'],
     ],
   ],
 ]
 // Las fichas y los listados filtrados marcan su sección.
-const seccion = path.replace(/^\/revision-editorial(?=\/ausencias\/)/, "").replace(/^\/(brecha|empresa)\//, '/$1s/')
+const seccion = path.replace(/^\/revision-editorial(?=\/(?:ausencias|guias)\/)/, "").replace(/^\/(brecha|empresa)\//, '/$1s/')
 const actual = (href: string) =>
   path === href ? 'page' : href.startsWith('/') && seccion.startsWith(href) ? 'true' : undefined
 ---
@@ -308,6 +312,14 @@ const actual = (href: string) =>
           <select data-modo-local><option value="publica">Pública</option><option value="editorial">Editorial</option></select>
         </label>}
         <nav aria-label="Principal">
+          {import.meta.env.BRECHAS_REVISION_LOCAL && path.startsWith('/revision-editorial/') && <>
+            <p id="menu-editorial">Edición local</p>
+            <ul aria-labelledby="menu-editorial">
+              <li><a href="/revision-editorial/panel/" aria-current={path === '/revision-editorial/panel/' ? 'page' : undefined}>
+                <Icon name="cifras" size={20} /> Panel editorial
+              </a></li>
+            </ul>
+          </>}
           {secciones.map(([titulo, enlaces], i) => (
             <>
               <p id={'menu-' + i}>{titulo}</p>
@@ -395,7 +407,7 @@ const actual = (href: string) =>
     {import.meta.env.BRECHAS_REVISION_LOCAL && <script is:inline>
       (() => {
         const prefijo = '/revision-editorial'
-        const esAusencias = ruta => /^\/ausencias(?:\/|$)/.test(ruta)
+        const esEditable = ruta => /^\/(ausencias|guias)(?:\/|$)/.test(ruta)
         const clave = 'brechas-vista-local'
         const selector = document.querySelector('[data-modo-local]')
         if (!selector) return
@@ -405,12 +417,12 @@ const actual = (href: string) =>
         const publica = ruta => ruta.startsWith(prefijo + '/') ? ruta.slice(prefijo.length) : ruta
         function aplicar() {
           const ruta = location.pathname
-          if (esAusencias(publica(ruta))) guardar(ruta.startsWith(prefijo) ? 'editorial' : 'publica')
+          if (esEditable(publica(ruta)) || ruta === prefijo + '/panel/') guardar(ruta.startsWith(prefijo) ? 'editorial' : 'publica')
           selector.value = leer()
           for (const enlace of document.querySelectorAll('a[href^="/"]')) {
             const url = new URL(enlace.href)
             const rutaPublica = publica(url.pathname)
-            if (!esAusencias(rutaPublica)) continue
+            if (!esEditable(rutaPublica) || rutaPublica.startsWith('/guias/') && rutaPublica !== '/guias/') continue
             url.pathname = (selector.value === 'editorial' ? prefijo : '') + rutaPublica
             enlace.href = url.pathname + url.search + url.hash
           }
@@ -418,7 +430,11 @@ const actual = (href: string) =>
         selector.addEventListener('change', () => {
           guardar(selector.value)
           const ruta = publica(location.pathname)
-          if (esAusencias(ruta)) location.assign((selector.value === 'editorial' ? prefijo : '') + ruta + location.search + location.hash)
+          if (ruta === '/panel/' && selector.value === 'publica') location.assign('/')
+          else if (esEditable(ruta)) {
+            const destino = ruta.startsWith('/guias/') ? '/guias/' : ruta
+            location.assign((selector.value === 'editorial' ? prefijo : '') + destino + location.search + location.hash)
+          }
           else aplicar()
         })
         aplicar()

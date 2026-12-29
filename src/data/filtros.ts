@@ -40,6 +40,7 @@ const riesgoDe = (valor?: string | null) => riesgos.find((r) => clave(r) === val
 const esAnio = (valor?: string | null) => /^20\d\d$/.test(valor ?? '')
 
 export const opcionesConfirmacion = [
+  ['incidente-confirmado', 'Incidente confirmado'],
   ['exposicion-confirmada', 'Exposición confirmada'],
   ['alcance-documentado', 'Alcance documentado'],
 ] as const

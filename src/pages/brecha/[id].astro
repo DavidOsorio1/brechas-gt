@@ -8,6 +8,7 @@ import Etiquetas from '../../components/Etiquetas.astro'
 import Externo from '../../components/Externo.astro'
 import Icon from '../../components/Icon.astro'
 import Logo from '../../components/Logo.astro'
+import Riesgo from '../../components/Riesgo.astro'
 import { cercanas } from '../../data/cercanas'
 import { claveSector, esInstitucion, ruta } from '../../data/filtros'
 import { fecha } from '../../data/registro'
@@ -37,9 +38,17 @@ export function getStaticPaths() {
 const { brecha: b, total: count, delSector } = Astro.props
 const { nombre } = b
 const caso = registro.brecha.find(({ id }) => id === b.slug)!
+const clasificaciones: Record<string, string> = {
+  'incidente-confirmado': 'Incidente confirmado',
+  'exposicion-confirmada': 'Exposición confirmada',
+  'alcance-documentado': 'Alcance documentado',
+}
 const respuestas = registro.respuesta.filter((r) => r.brecha === caso.id)
 const rectificaciones = registro.rectificacion.filter((r) => r.brecha === caso.id)
-const guias = registro.guia.filter((g) => caso.guias?.includes(g.id))
+const seccionesGuias = new Map(caso.seccionesGuias?.map(({ guia, seccion }) => [guia, seccion]))
+const guias = registro.guia.filter(g => caso.guias?.includes(g.id)).map(g => ({
+  ...g, apartado: g.secciones?.find(s => s.id === seccionesGuias.get(g.id)),
+}))
 const url = '/empresa/' + b.empresa + '/'
 ---
 
@@ -49,7 +58,7 @@ const url = '/empresa/' + b.empresa + '/'
     <a class="back" href="/brechas/"><Icon name="back" /> Todas las brechas</a>
     <div class="meta">
       <a href={url}><Logo id={b.empresa} size={30} /> {nombre}</a>
-      <Etiquetas empresa={b} />
+      <Etiquetas empresa={b} porConfirmar={!!b.revisar} />
       <time datetime={b.fecha}>{fecha(b.fecha)}</time>
     </div>
     <h1>{b.titulo}</h1>
@@ -57,17 +66,31 @@ const url = '/empresa/' + b.empresa + '/'
     <h2>Qué pasó</h2>
     <p>{b.hechos}</p>
     <h2>Datos afectados</h2>
-    <p>{b.datos || 'Sin categorías documentadas.'}</p>
+    <p>{b.datos || (caso.datosPersonales === 'descartada'
+      ? 'La evidencia disponible permite descartar exposición de datos personales.'
+      : caso.datosPersonales === 'desconocida'
+        ? 'Aún no se ha determinado si hubo exposición de datos personales.'
+        : 'Todavía no se conocen las categorías de datos personales afectadas.')}</p>
     <dl>
-      <dt>Confirmación</dt><dd>{caso.confirmacion === 'alcance-documentado' ? 'Alcance documentado' : 'Exposición confirmada'}</dd>
+      <dt>Clasificación</dt><dd>{clasificaciones[caso.confirmacion]}</dd>
+      <dt>Riesgo para las personas</dt><dd><Riesgo nivel={b.riesgo} /></dd>
       <dt>Fecha del incidente</dt><dd>{caso.fechaIncidente ?? 'No consta'}</dd>
       <dt>Personas afectadas</dt><dd>{caso.personas ?? 'No consta'}</dd>
     </dl>
+    {caso.fundamentoRiesgo && <p>{caso.fundamentoRiesgo}</p>}
     {caso.impacto && <p>{caso.impacto}</p>}
     {respuestas.length > 0 && <section><h2>Respuestas</h2>{respuestas.map((r) => <p>{r.resumen}</p>)}</section>}
     {rectificaciones.length > 0 && <section><h2>Rectificaciones</h2>{rectificaciones.map((r) => <p>{r.resumen}</p>)}</section>}
     {caso.consejo && <p>{caso.consejo}</p>}
-    {guias.length > 0 && <ul class="lista-guias">{guias.map((g) => <li><a href={'/guias/' + g.id + '/'}>{g.titulo}</a></li>)}</ul>}
+    {guias.length > 0 && <section aria-labelledby="guias-relacionadas">
+      <h2 id="guias-relacionadas">Guías relacionadas</h2>
+      <p>Si alguno de estos datos también pudo quedar expuesto en tu caso, estas guías te orientan sobre qué hacer.</p>
+      <ul class="lista-guias">{guias.map((g) => <li><a href={'/guias/' + g.id + '/' + (g.apartado ? '#' + g.apartado.id : '')}>
+        <strong>{g.titulo}</strong>
+        {g.apartado && <span>{g.apartado.titulo}</span>}
+        <Icon name="arrow" />
+      </a></li>)}</ul>
+    </section>}
     <h2>Fuentes</h2>
     <ul>{b.fuentes.map(([titulo, href]) => <li><Externo {href}>{titulo}</Externo></li>)}</ul>
     <a class="history" href={url}>Ver historial ({count}) <Icon name="arrow" /></a>

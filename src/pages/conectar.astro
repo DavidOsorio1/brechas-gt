@@ -11,6 +11,7 @@ import { habilitado } from '../data/acceso-gt'
 import { direcciones, territorio } from '../data/territorio'
 
 export const prerender = false
+if (import.meta.env.GT_CLOUDFLARE) return new Response(null, { status: 404 })
 const publica = import.meta.env.GT_MCP_PUBLICO as { direccion: string; validado: boolean }
 const direccionPublica = publica.validado ? publica.direccion : null
 const direccionLocal = habilitado('mcp') ? new URL(direcciones.rutaMcp, Astro.site!).href : null
@@ -73,7 +74,7 @@ const programas = [
     <p>
       Un asistente con acceso al registro puede buscar fichas y fuentes para responder a tus preguntas. Puedes preguntar con tus propias palabras.
     </p>
-    {direccionLocal && <p class="nota">Conexión de prueba en este equipo, con datos de demostración.</p>}
+    {direccionLocal && <p class="nota">{import.meta.env.GT_REVISION_INTEGRADA ? 'Conexión local al contenido de Guatemala en revisión.' : 'Conexión de prueba en este equipo, con datos de demostración.'}</p>}
     <section class="prompt" aria-labelledby="prompt-titulo">
       <h2 id="prompt-titulo">Copia el texto de conexión</h2>
       <p>

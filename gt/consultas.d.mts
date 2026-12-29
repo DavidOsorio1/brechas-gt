@@ -17,7 +17,8 @@ type Filtros = Partial<Record<typeof filtrosPublicos[number] | 'entidad' | 'desd
 export const filtrosPublicos: readonly ['busqueda','anio','sector','clase','categoria','confirmacion']
 export function consultarBrechas<T extends Entrada>(registro: Registro<T>, filtros?: Filtros): T[]
 export function estadisticas(registro: Registro<Entrada> & { lote: { id: string; version: string; fechaCorte: string } }, filtros?: Filtros):
-  { lote: string; version: string; fechaCorte: string; casos: number; entidades: number; desde: string | null; hasta: string | null }
+  { lote: string; version: string; fechaCorte: string; casos: number; entidades: number; desde: string | null; hasta: string | null;
+    exposiciones: number; alcancePendiente: number; porRiesgo: [string, number][] }
 
 export function consultarTema(registro: RegistroPublico, id: string, fechaCorte?: string): {
   tema: RegistroPublico['tema'][number]

@@ -1,0 +1,16 @@
+---
+import Layout from '../../components/Layout.astro'
+import { casosAviso } from '../../data/casos-aviso'
+export const prerender = false
+if (!import.meta.env.GT_AVISOS_DEMO || import.meta.env.GT_REVISION_INTEGRADA) return new Response(null, { status: 404 })
+---
+<Layout title="Fichas de demostración" description="Fichas ficticias del ensayo local" noindex>
+  <article>
+    <h1>Fichas ficticias de demostración</h1>
+    {casosAviso.filter(c => c.ruta.startsWith('/avisar/ejemplos/')).map(c => (
+      <section id={c.id}><h2>{c.titulo}</h2><p>{c.entidad} · {c.fecha}</p>
+      <p>{c.estado === 'seguimiento' ? 'Seguimiento comunicado públicamente en el ensayo.' : 'Caso publicado en el ensayo.'}</p></section>
+    ))}
+    <a href="/avisar/">Volver al formulario</a>
+  </article>
+</Layout>

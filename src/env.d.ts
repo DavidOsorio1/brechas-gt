@@ -105,3 +105,8 @@ declare module 'virtual:registro-gt' {
   const registro: import('../gt/proyeccion').RegistroPublico
   export default registro
 }
+
+declare module 'virtual:guias-editorial' {
+  const registro: Pick<import('../gt/proyeccion').RegistroPublico, 'guia' | 'fuente' | 'brecha'>
+  export default registro
+}

@@ -1,0 +1,49 @@
+---
+import Layout from './Layout.astro'
+import Icon from './Icon.astro'
+import '../styles/articulo.css'
+import '../styles/ayuda.css'
+import type { RegistroPublico } from '../../gt/proyeccion'
+
+interface Props {
+  registro: Pick<RegistroPublico, 'brecha' | 'guia'>
+  editorial?: boolean
+}
+const { registro, editorial = false } = Astro.props
+const base = editorial ? '/revision-editorial/guias/' : '/guias/'
+const casos = new Map<string, number>()
+for (const brecha of registro.brecha) {
+  for (const id of brecha.guias ?? []) casos.set(id, (casos.get(id) ?? 0) + 1)
+}
+---
+<Layout title="Guías de protección" description="Qué hacer si pudieron exponerse tus datos o si alguien pudo acceder a tus cuentas." items={registro.guia.map(g => base + g.id + '/')} noindex={editorial}>
+  <article>
+    <a class="back" href="/">
+      <Icon name="back" />
+      Portada
+    </a>
+    <h1>Guías de protección</h1>
+    <p>Elige la guía según lo que te preocupe. Empieza por la primera acción y sigue los pasos que se apliquen a tu situación.</p>
+    {editorial && <p class="note">Vista editorial local. Guías pendientes de aprobación.</p>}
+    {registro.guia.length ? <ul class="lista-guias">
+      {registro.guia.map((guia) => {
+        const total = casos.get(guia.id) ?? 0
+        return <li>
+          <a href={base + guia.id + '/'}>
+            <strong>{guia.titulo}</strong>
+            {(guia.introduccion || total > 0) && <span>
+              {guia.introduccion}{guia.introduccion && total > 0 ? ' · ' : ''}
+              {total > 0 && (total + (total === 1 ? ' ficha relacionada' : ' fichas relacionadas'))}
+            </span>}
+            <Icon name="arrow" />
+          </a>
+        </li>
+      })}
+    </ul> : <p>Aún no hay guías publicadas.</p>}
+    <h2>Si recibiste un aviso</h2>
+    <p>Entra directamente en el sitio o la aplicación oficial de la entidad para comprobarlo. Puedes <a href="/brechas/">consultar el registro</a> para ver qué se ha documentado.</p>
+    <a class="history" href="/mis-empresas/">
+      Consulta las brechas de tus entidades <Icon name="arrow" />
+    </a>
+  </article>
+</Layout>

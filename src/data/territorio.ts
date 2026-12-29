@@ -9,7 +9,7 @@ export const territorio = {
 } as const
 
 // Direcciones previstas para producción.
-const origenProduccion = 'https://brechasgt.com'
+export const origenProduccion = 'https://brechasgt.com'
 const rutaMcp = '/mcp'
 export const direcciones = {
   origenProduccion,

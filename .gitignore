@@ -10,3 +10,4 @@ dist/
 config.local.json
 migrations/
 .gt-local/
+.wrangler/

@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { catalogar, proyectarRevision } from './registro.mjs'
 import { leerDepositoAusencias, revisionesRecientes } from './deposito-ausencias.mjs'
 
 const campos = {
@@ -63,27 +65,54 @@ export function vistaEditorial(documento, presentacion) {
   return { registro, informe }
 }
 
+export function leerGuiasEditoriales() {
+  const archivo = new URL('../../CONTROL/P04-datos/guias-borradores.json', import.meta.url)
+  const { jurisdiccion, registros } = JSON.parse(readFileSync(archivo, 'utf8'))
+  if (jurisdiccion !== 'gt' || registros.some(r => !['borrador','revision'].includes(r.estado) ||
+      !['guia','fuente','categoria'].includes(r.tipo))) throw new Error('Se esperaba el depósito editorial de guías GT')
+  const { recientes } = catalogar(registros)
+  const vigentes = [...recientes.values()]
+  const guia = vigentes.filter(r => r.tipo === 'guia').map(proyectarRevision)
+  const ids = new Set(guia.flatMap(g => g.fuentes))
+  const fuente = vigentes.filter(r => r.tipo === 'fuente' && r.datos.verificada && ids.has(r.id)).map(proyectarRevision)
+  if (fuente.length !== ids.size || guia.some(g => !g.fuentes.length)) throw new Error('Guía editorial sin fuentes verificadas')
+  return { guia, fuente, brecha: [] }
+}
+
 export function integracionEditorial(origen) {
-  const modulo = 'virtual:ausencias-editorial'
-  let registro
+  const ausencias = 'virtual:ausencias-editorial'
+  const guias = 'virtual:guias-editorial'
+  const modulos = new Map()
   const integracion = {
     name: 'ausencias-editorial-local',
     hooks: {
       'astro:config:setup': ({ command, injectRoute }) => {
         if (command !== 'dev') throw new Error('La vista editorial solo está disponible en desarrollo')
-        registro = vistaEditorial(leerDepositoAusencias()).registro
+        modulos.set(ausencias, vistaEditorial(leerDepositoAusencias()).registro)
+        modulos.set(guias, leerGuiasEditoriales())
         injectRoute({ pattern: '/revision-editorial/ausencias/[...tema]', entrypoint: './src/editorial/Ausencias.astro', prerender: false })
+        if (existsSync(new URL('../src/editorial/Panel.astro', import.meta.url))) {
+          injectRoute({ pattern: '/revision-editorial/panel', entrypoint: './src/editorial/Panel.astro', prerender: false })
+          injectRoute({ pattern: '/revision-editorial/panel/ensayo', entrypoint: './src/editorial/ensayo-aviso.ts', prerender: false })
+        }
+        injectRoute({ pattern: '/revision-editorial/guias/[...dato]', entrypoint: './src/editorial/Guias.astro', prerender: false })
       },
     },
   }
   const plugin = {
-    name: modulo,
+    name: 'registros-editoriales-locales',
     apply: 'serve',
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const ruta = decodeURI((req.url ?? '').split('?')[0])
-        if (ruta.includes(modulo) || ruta.startsWith('/revision-editorial') &&
-          (req.headers.host !== origen.host || req.headers['sec-fetch-site'] === 'cross-site' ||
+        let ruta
+        try {
+          ruta = decodeURIComponent((req.url ?? '').split('?')[0])
+        } catch {
+          return next()
+        }
+        if (ruta.includes(ausencias) || ruta.includes(guias) || ruta.includes('/guias-borradores.json') ||
+          ruta.startsWith('/revision-editorial') &&
+          (req.headers.host !== origen.host || ['cross-site','same-site'].includes(req.headers['sec-fetch-site']) ||
             req.headers.origin && req.headers.origin !== origen.origin)) {
           res.statusCode = 404
           res.end()
@@ -92,8 +121,10 @@ export function integracionEditorial(origen) {
         next()
       })
     },
-    resolveId(id) { if (id === modulo) return '\0' + id },
-    load(id) { if (id === '\0' + modulo) return 'export default ' + JSON.stringify(registro) },
+    resolveId(id) { if (modulos.has(id)) return '\0' + id },
+    load(id) {
+      if (id.startsWith('\0') && modulos.has(id.slice(1))) return 'export default ' + JSON.stringify(modulos.get(id.slice(1)))
+    },
   }
   return { integracion, plugin }
 }

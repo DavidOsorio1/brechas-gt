@@ -1,23 +1,11 @@
 ---
-import Layout from '../../components/Layout.astro'
-import '../../styles/articulo.css'
-import '../../styles/ayuda.css'
-import Icon from '../../components/Icon.astro'
-import Externo from '../../components/Externo.astro'
+import Guia from '../../components/Guia.astro'
 import registro from 'virtual:registro-gt'
+
+export const prerender = true
 export function getStaticPaths() {
-  return registro.guia.map((guia) => ({ params: { dato: guia.id }, props: { guia } }))
+  return registro.guia.map(guia => ({ params: { dato: guia.id }, props: { guia } }))
 }
 const { guia } = Astro.props
-const fuentes = registro.fuente.filter((f) => guia.fuentes.includes(f.id))
 ---
-<Layout title={guia.titulo} description={guia.primeraAccion} modified={guia.fechaVerificacion} sources={fuentes.map((f) => f.url)}>
-  <article>
-    <a class="back" href="/guias/"><Icon name="back" /> Guías</a>
-    <h1>{guia.titulo}</h1>
-    <p><strong>{guia.primeraAccion}</strong></p>
-    <ol>{guia.pasos.map((paso) => <li>{paso}</li>)}</ol>
-    <h2>Fuentes</h2>
-    <ul>{fuentes.map((f) => <li><Externo href={f.url}>{f.titulo}</Externo></li>)}</ul>
-  </article>
-</Layout>
+<Guia {guia} {registro} />
